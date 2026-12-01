@@ -147,10 +147,10 @@ export const FALLBACK_EVENTS: WeddingEvent[] = [
     event_type: "haldi",
     name: "Haldi Ceremony",
     event_date: "2026-12-12",
-    start_time: "10:00:00",
+    start_time: "11:00:00",
     end_time: null,
     time_period: "morning",
-    time_label: "Around 10:00 AM",
+    time_label: "11:00 AM",
     description:
       "A joyful traditional Haldi celebration filled with family moments, blessings, colours and happiness as we prepare for the wedding.",
     short_description:

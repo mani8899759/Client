@@ -40,7 +40,9 @@ export function InvitationLocations({ venues }: { venues: Venue[] }) {
               venue.latitude && venue.longitude
                 ? `${venue.latitude},${venue.longitude}`
                 : [venue.name, venue.address, venue.city, venue.state, venue.country].filter(Boolean).join(", ");
-            const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+            const directionsUrl =
+              (venue.google_maps_url && /^https?:\/\//.test(venue.google_maps_url) ? venue.google_maps_url : null) ||
+              `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
             const mapEmbedUrl = venue.latitude && venue.longitude
               ? `https://maps.google.com/maps?q=${venue.latitude},${venue.longitude}&hl=en&z=14&output=embed`
               : `https://maps.google.com/maps?q=${encodeURIComponent(dest)}&hl=en&z=14&output=embed`;

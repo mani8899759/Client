@@ -165,13 +165,13 @@ export function InvitationLiveStream({
               </div>
             </div>
           ) : (
-            <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-b from-[#FAF7F2] via-[#F7F0E4] to-[#EFE7D8] flex flex-col items-center justify-center p-6 text-center select-none sm:p-10">
+            <div className="relative flex w-full flex-col items-center justify-center bg-gradient-to-b from-[#FAF7F2] via-[#F7F0E4] to-[#EFE7D8] px-5 py-9 text-center select-none sm:px-10 sm:py-12 md:aspect-video">
               <div
                 aria-hidden
                 className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white/60 via-transparent to-transparent pointer-events-none"
               />
-              <div className="relative z-10 flex flex-col items-center justify-center max-w-[500px] w-full px-4">
-                <div className="relative w-full max-w-[240px] xs:max-w-[280px] sm:max-w-[360px] flex items-center justify-center py-2 sm:py-4">
+              <div className="relative z-10 flex w-full max-w-[520px] flex-col items-center justify-center px-1 sm:px-4">
+                <div className="relative flex w-full max-w-[220px] xs:max-w-[260px] sm:max-w-[360px] items-center justify-center py-2 sm:py-4">
                   <Image
                     src={OFFICIAL_LOGO.src}
                     alt={OFFICIAL_LOGO.alt}
@@ -182,7 +182,7 @@ export function InvitationLiveStream({
                   />
                 </div>
 
-                <div className="mt-2.5 sm:mt-4 flex items-center gap-2">
+                <div className="mt-3 sm:mt-4 flex items-center gap-2">
                   <span className="h-px w-6 sm:w-12 bg-[#d4a843]" />
                   <span className="text-[11px] sm:text-[12px] font-sans uppercase tracking-[0.2em] text-[#8b1a1a] font-medium">
                     Live Stream Schedule
@@ -190,11 +190,11 @@ export function InvitationLiveStream({
                   <span className="h-px w-6 sm:w-12 bg-[#d4a843]" />
                 </div>
 
-                <h3 className="mt-2 font-[family-name:var(--font-playfair)] text-[20px] font-semibold text-[#3d1c00] sm:text-[24px]">
+                <h3 className="mt-2 font-[family-name:var(--font-playfair)] text-[20px] leading-snug font-semibold text-[#3d1c00] sm:text-[24px]">
                   Celebration Broadcast Coming Soon
                 </h3>
 
-                <p className="mx-auto mt-1.5 max-w-[48ch] font-[family-name:var(--font-serif)] text-[14px] text-[#5c4033] sm:text-[16px]">
+                <p className="mx-auto mt-2 max-w-[46ch] font-[family-name:var(--font-serif)] text-[14px] leading-relaxed text-[#5c4033] sm:text-[16px]">
                   The wedding broadcast channel will be linked closer to {weddingDateLabel}. Guests around the world will be able to watch our ceremony live right here.
                 </p>
               </div>

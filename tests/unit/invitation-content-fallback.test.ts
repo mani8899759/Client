@@ -65,7 +65,8 @@ describe("Authoritative Invitation Content & Fallback System", () => {
 
     const haldi = FALLBACK_EVENTS.find((e) => e.slug === "haldi")!;
     expect(haldi.event_date).toBe("2026-12-12");
-    expect(haldi.time_label).toBe("Around 10:00 AM");
+    expect(haldi.start_time).toBe("11:00:00");
+    expect(haldi.time_label).toBe("11:00 AM");
 
     const sangeet = FALLBACK_EVENTS.find((e) => e.slug === "sangeet")!;
     expect(sangeet.event_date).toBe("2026-12-12");

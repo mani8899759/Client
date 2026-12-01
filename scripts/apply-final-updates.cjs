@@ -64,16 +64,16 @@ async function run() {
   if (mErr) console.error("Error unpublishing mehndi:", mErr);
   else console.log("Mehndi unpublished successfully.");
 
-  // Haldi: Around 10:00 AM
+  // Haldi: 11:00 AM
   const { error: hErr } = await supabase
     .from("events")
     .update({
-      time_label: "Around 10:00 AM",
-      start_time: "10:00:00",
+      time_label: "11:00 AM",
+      start_time: "11:00:00",
     })
     .eq("slug", "haldi");
   if (hErr) console.error("Error updating Haldi:", hErr);
-  else console.log("Haldi updated with Around 10:00 AM.");
+  else console.log("Haldi updated with 11:00 AM.");
 
   // Sangeet: Around 6:00 PM, description: "Takes place following the Haldi celebrations."
   const { error: sgErr } = await supabase

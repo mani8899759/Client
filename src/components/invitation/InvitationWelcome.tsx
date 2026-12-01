@@ -190,7 +190,7 @@ export function InvitationWelcome({ wedding }: { wedding: WeddingSettings }) {
                 alt={`${names.groom} - The Groom`}
                 fill
                 sizes="(max-width: 640px) 130px, 180px"
-                className="scale-115 -translate-x-1.5 sm:-translate-x-2.5 object-cover object-[center_15%]"
+                className="scale-115 -translate-x-1.5 translate-y-1.5 sm:-translate-x-2.5 sm:translate-y-2.5 object-cover object-top"
               />
             </CoupleGarlandFrame>
             <h3 className="mt-2.5 font-[family-name:var(--font-playfair)] text-[18px] font-bold text-[#3d1c00] sm:mt-3 sm:text-[28px]">
