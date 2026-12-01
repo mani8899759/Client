@@ -59,13 +59,9 @@ export function ParticipantTable({
           <th className={th}>Email</th>
           <th className={th}>Side</th>
           <SortHeader label="Registered" column="registered_at" filters={filters} basePath={basePath} />
-          <th className={th}>Verification</th>
-          <SortHeader label="Verified at" column="verified_at" filters={filters} basePath={basePath} />
-          <th className={th}>Method</th>
+          <SortHeader label="Verification" column="verified_at" filters={filters} basePath={basePath} />
           {actions ? (
-            <th className={th}>
-              <span className="sr-only">Actions</span>
-            </th>
+            <th className={`${th} text-right`}>Actions</th>
           ) : null}
         </tr>
       </thead>
@@ -83,27 +79,31 @@ export function ParticipantTable({
               ) : null}
             </td>
             <td className={`${td} whitespace-nowrap tabular-nums`}>{formatMobile(p.normalized_mobile)}</td>
-            <td className={`${td} max-w-[220px] truncate text-secondary-text`}>{p.email}</td>
+            <td className={`${td} max-w-[170px] truncate text-secondary-text`} title={p.email}>{p.email}</td>
             <td className={`${td} whitespace-nowrap`}>{SIDE_LABEL[p.side]}</td>
             <td className={`${td} whitespace-nowrap text-secondary-text`}>{formatDateTimeInZone(p.registered_at, timezone)}</td>
             <td className={td}>
-              <Badge tone={p.verification_status === "verified" ? "success" : "neutral"}>{p.verification_status === "verified" ? "Verified" : "Pending"}</Badge>
-            </td>
-            <td className={`${td} whitespace-nowrap text-secondary-text`}>{p.verified_at ? formatDateTimeInZone(p.verified_at, timezone) : "—"}</td>
-            <td className={`${td} whitespace-nowrap text-secondary-text`}>
-              {p.verification_status === "verified" ? (
-                p.verification_method === "sms_otp" ? (
-                  <Badge tone="success">SMS OTP</Badge>
-                ) : p.verification_method === "staff_assisted" ? (
-                  <Badge tone="warning">Staff Assisted</Badge>
-                ) : p.verification_method === "admin_manual" ? (
-                  <Badge tone="dark">Manual Admin</Badge>
-                ) : (
-                  <Badge tone="neutral">QR Match</Badge>
-                )
-              ) : (
-                "—"
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge tone={p.verification_status === "verified" ? "success" : "neutral"}>
+                  {p.verification_status === "verified" ? "Verified" : "Pending"}
+                </Badge>
+                {p.verification_status === "verified" ? (
+                  p.verification_method === "sms_otp" ? (
+                    <Badge tone="success">SMS OTP</Badge>
+                  ) : p.verification_method === "staff_assisted" ? (
+                    <Badge tone="warning">Staff Assisted</Badge>
+                  ) : p.verification_method === "admin_manual" ? (
+                    <Badge tone="dark">Manual Admin</Badge>
+                  ) : (
+                    <Badge tone="neutral">QR Match</Badge>
+                  )
+                ) : null}
+              </div>
+              {p.verified_at ? (
+                <span className="mt-1 block text-[11px] whitespace-nowrap text-secondary-text">
+                  {formatDateTimeInZone(p.verified_at, timezone)}
+                </span>
+              ) : null}
             </td>
             {actions ? <td className={`${td} text-right whitespace-nowrap`}>{actions(p)}</td> : null}
           </tr>
