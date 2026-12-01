@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { requireAdminPage } from "@/lib/auth/admin";
-import { AdminPageHeader, Badge, Pagination, Panel, StatCard, TableWrap, td, th } from "@/components/admin/ui";
+import { AdminPageHeader, Badge, Pagination, Panel, StatCard, TableWrap } from "@/components/admin/ui";
 import { ToggleSetting } from "@/components/admin/ToggleSetting";
 import { ConfirmActionButton } from "@/components/admin/forms";
 import { DeleteParticipantButton, RestoreParticipantButton } from "@/components/admin/DeleteParticipantButton";
@@ -113,6 +113,9 @@ export default async function LuckyDrawPage({ searchParams }: Props) {
     return `/admin/lucky-draw${filtersToQuery(filters, { sort: col, dir: nextDir, page: 1 })}`;
   };
   const pageCount = Math.max(1, Math.ceil(participantsRes.count / ADMIN_PAGE_SIZE));
+
+  const cellTh = "border-b border-soft-border px-2.5 py-2.5 text-[11px] tracking-[0.08em] uppercase font-normal text-secondary-text whitespace-nowrap";
+  const cellTd = "border-b border-soft-border/70 px-2.5 py-2.5 align-middle text-[13px] text-dark-walnut";
 
   return (
     <>
@@ -303,8 +306,8 @@ export default async function LuckyDrawPage({ searchParams }: Props) {
             <TableWrap>
               <thead>
                 <tr>
-                  <th className={th}>Participant ID</th>
-                  <th className={th}>
+                  <th className={cellTh}>Participant ID</th>
+                  <th className={cellTh}>
                     <Link href={sortHref("full_name")} className="inline-flex items-center gap-1 hover:text-dark-walnut">
                       Name
                       {filters.sort === "full_name" ? (
@@ -312,9 +315,9 @@ export default async function LuckyDrawPage({ searchParams }: Props) {
                       ) : null}
                     </Link>
                   </th>
-                  <th className={th}>Mobile Number</th>
-                  <th className={th}>Email</th>
-                  <th className={th}>
+                  <th className={cellTh}>Mobile Number</th>
+                  <th className={cellTh}>Email</th>
+                  <th className={cellTh}>
                     <Link href={sortHref("registered_at")} className="inline-flex items-center gap-1 hover:text-dark-walnut">
                       Registration Date
                       {filters.sort === "registered_at" ? (
@@ -322,8 +325,8 @@ export default async function LuckyDrawPage({ searchParams }: Props) {
                       ) : null}
                     </Link>
                   </th>
-                  <th className={th}>Participant Status</th>
-                  <th className={`${th} text-right`}>Actions</th>
+                  <th className={cellTh}>Participant Status</th>
+                  <th className={`${cellTh} text-right`}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -333,26 +336,26 @@ export default async function LuckyDrawPage({ searchParams }: Props) {
                   const isWinner = winnerParticipantIds.has(p.id);
                   return (
                     <tr key={p.id} className="hover:bg-soft-cream/60">
-                      <td className={`${td} whitespace-nowrap font-mono text-[12px] text-secondary-text`}>
+                      <td className={`${cellTd} whitespace-nowrap font-mono text-[12px] text-secondary-text`}>
                         <Link href={`/admin/participants/${p.id}`} title={p.id} className="hover:underline">
                           #{p.id.slice(0, 8).toUpperCase()}
                         </Link>
                       </td>
-                      <td className={td}>
-                        <Link href={`/admin/participants/${p.id}`} className="text-[15px] font-medium underline-offset-4 hover:underline">
+                      <td className={cellTd}>
+                        <Link href={`/admin/participants/${p.id}`} className="text-[14px] font-medium underline-offset-4 hover:underline">
                           {p.full_name}
                         </Link>
-                        <span className="block text-[12px] text-secondary-text">{SIDE_LABEL[p.side]}</span>
+                        <span className="block text-[11px] text-secondary-text">{SIDE_LABEL[p.side]}</span>
                       </td>
-                      <td className={`${td} whitespace-nowrap tabular-nums`}>{formatMobile(p.normalized_mobile)}</td>
-                      <td className={`${td} max-w-[180px] truncate text-secondary-text`} title={p.email}>
+                      <td className={`${cellTd} whitespace-nowrap tabular-nums`}>{formatMobile(p.normalized_mobile)}</td>
+                      <td className={`${cellTd} max-w-[155px] truncate text-secondary-text`} title={p.email}>
                         {p.email || "—"}
                       </td>
-                      <td className={`${td} whitespace-nowrap text-secondary-text`}>
+                      <td className={`${cellTd} whitespace-nowrap text-secondary-text`}>
                         {formatDateTimeInZone(p.registered_at, tz)}
                       </td>
-                      <td className={td}>
-                        <div className="flex flex-wrap items-center gap-1.5">
+                      <td className={cellTd}>
+                        <div className="flex flex-wrap items-center gap-1">
                           <Badge tone={p.is_deleted ? "danger" : "success"}>
                             {p.is_deleted ? "Deleted" : "Active"}
                           </Badge>
@@ -363,7 +366,7 @@ export default async function LuckyDrawPage({ searchParams }: Props) {
                           ) : null}
                         </div>
                       </td>
-                      <td className={`${td} text-right whitespace-nowrap`}>
+                      <td className={`${cellTd} text-right whitespace-nowrap`}>
                         {showingDeleted ? (
                           <RestoreParticipantButton participant={p} />
                         ) : (

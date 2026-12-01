@@ -68,10 +68,19 @@ export function StatCard({
   href?: string;
   tone?: "default" | "accent";
 }) {
+  const isText = typeof value === "string";
   const body = (
     <>
       <p className="text-meta text-secondary-text">{label}</p>
-      <p className={cn("mt-3 text-numeral text-[40px] leading-none", tone === "accent" ? "text-primary" : "text-dark-walnut")}>{value}</p>
+      <p
+        className={cn(
+          "mt-3",
+          isText ? "font-serif text-[20px] leading-snug sm:text-[22px]" : "text-numeral text-[40px] leading-none",
+          tone === "accent" ? "text-primary" : "text-dark-walnut",
+        )}
+      >
+        {value}
+      </p>
       {hint ? <p className="mt-2 text-[13px] text-secondary-text">{hint}</p> : null}
     </>
   );
