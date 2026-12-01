@@ -113,6 +113,7 @@ export interface WeddingSettings {
 
 export interface AppSettings {
   registration_open: boolean;
+  registration_deadline?: string | null;
   verification_enabled: boolean;
   winners_public: boolean;
   live_section_visible: boolean;
@@ -235,6 +236,10 @@ export interface Participant {
   registered_at: string;
   verified_at: string | null;
   verification_method?: string | null;
+  is_deleted?: boolean;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
+  delete_reason?: string | null;
 }
 
 export interface Checkin {
@@ -298,6 +303,7 @@ export interface AdminProfile {
 export interface DashboardStats {
   total_registered: number;
   total_cancelled: number;
+  total_deleted?: number;
   bride_registered: number;
   groom_registered: number;
   total_verified: number;

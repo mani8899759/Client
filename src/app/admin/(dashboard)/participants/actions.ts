@@ -11,7 +11,9 @@ import {
 } from "@/lib/validation/participant";
 
 function refresh(id?: string | null) {
+  revalidatePath("/admin");
   revalidatePath("/admin/participants");
+  revalidatePath("/admin/registrations");
   revalidatePath("/admin/verification");
   revalidatePath("/admin/lucky-draw");
   if (id) revalidatePath(`/admin/participants/${id}`);
@@ -85,5 +87,33 @@ export async function setRegistrationStatus(_: ActionState, fd: FormData): Promi
     if (error) return fail(friendlyDbError(error));
     refresh(id);
     return ok(status === "cancelled" ? "Registration cancelled." : "Registration reinstated.");
+  });
+}
+
+export async function deleteParticipant(_: ActionState, fd: FormData): Promise<ActionState> {
+  return withAdmin(async ({ supabase }) => {
+    const id = uuid(fd, "id");
+    if (!id) return fail("Invalid participant.");
+    const { error } = await supabase.rpc("admin_soft_delete_participant", {
+      p_participant_id: id,
+      p_reason: str(fd, "reason") ?? null,
+    });
+    if (error) return fail(friendlyDbError(error));
+    refresh(id);
+    return ok("Participant removed from the Lucky Draw.");
+  });
+}
+
+export async function restoreParticipant(_: ActionState, fd: FormData): Promise<ActionState> {
+  return withAdmin(async ({ supabase }) => {
+    const id = uuid(fd, "id");
+    if (!id) return fail("Invalid participant.");
+    const { error } = await supabase.rpc("admin_restore_participant", {
+      p_participant_id: id,
+      p_reason: str(fd, "reason") ?? null,
+    });
+    if (error) return fail(friendlyDbError(error));
+    refresh(id);
+    return ok("Participant restored to active registrations.");
   });
 }

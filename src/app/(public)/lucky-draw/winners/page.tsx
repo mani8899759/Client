@@ -3,6 +3,12 @@ import { Container } from "@/components/layout/Container";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ButtonLink } from "@/components/buttons/Button";
 import { Reveal } from "@/components/motion/Reveal";
+import {
+  isRegistrationEffectiveOpen,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE,
+} from "@/config/lucky-draw";
 import { SIDE_LABEL } from "@/config/site";
 import { getAppSettings, getPublicWinners, getWeddingSettings } from "@/services/content";
 import { formatInZone } from "@/lib/utils/datetime";
@@ -18,6 +24,7 @@ export const metadata: Metadata = { title: "Lucky Draw Winners" };
 export default async function WinnersPage() {
   const [result, wedding, app] = await Promise.all([getPublicWinners(), getWeddingSettings(), getAppSettings()]);
   const announced = result.status === "announced" && (result.winners?.length ?? 0) > 0;
+  const registrationOpen = isRegistrationEffectiveOpen(app);
   const date = formatInZone(result.announced_at, wedding.timezone, { day: "numeric", month: "long", year: "numeric" });
 
   return (
@@ -25,11 +32,11 @@ export default async function WinnersPage() {
       <PageHeader
         align="center"
         eyebrow="Wedding Lucky Draw"
-        title={announced ? "Congratulations to our winners" : "The winners will be announced soon"}
+        title={announced ? "Congratulations to our winners" : LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE}
         intro={
           announced
             ? `Drawn at random from every verified guest${date ? ` · Announced ${date}` : ""}.`
-            : "The lucky draw takes place at the wedding. Check back here for the announcement."
+            : LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL
         }
       />
       <section aria-label="Winners" className="pb-20 lg:pb-28">
@@ -47,13 +54,24 @@ export default async function WinnersPage() {
               ))}
             </ol>
           ) : (
-            <Reveal className="mx-auto flex max-w-[520px] flex-col items-center text-center">
-              <span aria-hidden className="block h-16 w-px bg-champagne-gold" />
-              <p className="mt-8 text-body text-secondary-text">
-                Only guests who registered and verified at the venue by scanning the event QR code are eligible.
+            <Reveal className="mx-auto flex max-w-[560px] flex-col items-center text-center">
+              <span aria-hidden className="block h-12 w-px bg-champagne-gold" />
+              <div className="mt-6 w-full rounded-[var(--radius-control)] border border-champagne-gold/60 bg-soft-cream/80 px-6 py-5">
+                <p className="text-[11px] font-semibold tracking-[0.16em] text-[#8b1a1a] uppercase">
+                  {LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE}
+                </p>
+                <p className="mt-1.5 font-serif text-[22px] text-dark-walnut">
+                  {LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY}
+                </p>
+                <p className="mt-1.5 text-[14px] text-secondary-text">
+                  {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
+                </p>
+              </div>
+              <p className="mt-6 text-body text-secondary-text">
+                Only guests who registered before the deadline and verified at the venue by scanning the event QR code are eligible.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                {app.registration_open ? (
+                {registrationOpen ? (
                   <ButtonLink href="/register" variant="filled">
                     Register now
                   </ButtonLink>

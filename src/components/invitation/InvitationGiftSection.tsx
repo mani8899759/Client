@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { Gift, Sparkles } from "lucide-react";
+import {
+  LUCKY_DRAW_DEADLINE_HEADING,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
+} from "@/config/lucky-draw";
 import type { WeddingSettings } from "@/types/database";
 import { TraditionalMotifDivider } from "./TraditionalMotifDivider";
 import { MandalaDecoration } from "./MandalaDecoration";
@@ -56,6 +60,12 @@ export function InvitationGiftSection({ wedding }: { wedding: WeddingSettings })
 
           <p className="mt-3 text-[12px] text-[#7b6a58]">
             Open to all registered Bride Side &amp; Groom Side guests.
+          </p>
+          <p className="mt-1.5 text-[12px] font-medium text-[#8b1a1a]">
+            {LUCKY_DRAW_DEADLINE_HEADING} (IST)
+          </p>
+          <p className="mt-1 text-[12px] text-[#5c4033]">
+            {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
           </p>
         </div>
       </div>

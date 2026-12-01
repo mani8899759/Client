@@ -8,6 +8,7 @@ export type ParticipantFilters = {
   side: "" | "bride" | "groom";
   registration: "" | "registered" | "cancelled";
   verification: "" | "pending" | "verified";
+  deleted: "" | "deleted";
   sort: "registered_at" | "full_name" | "verified_at";
   dir: "asc" | "desc";
   page: number;
@@ -21,6 +22,7 @@ export function parseParticipantFilters(sp: Record<string, string | string[] | u
     side: pick(one("side"), ["", "bride", "groom"] as const, ""),
     registration: pick(one("registration"), ["", "registered", "cancelled"] as const, ""),
     verification: pick(one("verification"), ["", "pending", "verified"] as const, ""),
+    deleted: pick(one("deleted"), ["", "deleted"] as const, ""),
     sort: pick(one("sort"), ["registered_at", "full_name", "verified_at"] as const, "registered_at"),
     dir: pick(one("dir"), ["asc", "desc"] as const, "desc"),
     page: Math.max(1, Math.min(10_000, Number.parseInt(one("page"), 10) || 1)),
@@ -47,7 +49,7 @@ function sanitize(q: string): string {
 }
 
 export const PARTICIPANT_COLUMNS =
-  "id, full_name, mobile_number, normalized_mobile, email, normalized_email, gender, address, side, consent, consent_timestamp, consent_policy_version, registration_status, verification_status, registered_at, verified_at, verification_method";
+  "id, full_name, mobile_number, normalized_mobile, email, normalized_email, gender, address, side, consent, consent_timestamp, consent_policy_version, registration_status, verification_status, registered_at, verified_at, verification_method, is_deleted, deleted_at, deleted_by, delete_reason";
 
 /** Admin participant query. RLS restricts this to active administrators. */
 export async function listParticipants(
@@ -56,6 +58,7 @@ export async function listParticipants(
   opts: { all?: boolean } = {},
 ): Promise<{ rows: Participant[]; count: number; error: boolean }> {
   let q = supabase.from("participants").select(PARTICIPANT_COLUMNS, { count: "exact" });
+  q = q.eq("is_deleted", f.deleted === "deleted");
   const term = sanitize(f.q);
   if (term) {
     const digits = term.replace(/\D/g, "");

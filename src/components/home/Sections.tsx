@@ -17,6 +17,12 @@ import { pickAlt, pickImage } from "@/lib/storage/imagery";
 import { cn } from "@/lib/utils/cn";
 import { shuffleArray } from "@/lib/utils/shuffle";
 import { WEDDING_SHOOT_PHOTOS } from "@/config/wedding-shoot";
+import {
+  isRegistrationEffectiveOpen,
+  LUCKY_DRAW_CLOSED_MESSAGE,
+  LUCKY_DRAW_DEADLINE_HEADING,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
+} from "@/config/lucky-draw";
 import type { VenueWithEvents } from "@/services/content";
 import type { AppSettings, GalleryMedia, LiveStream, StoryEntry, WeddingEvent, WeddingSettings } from "@/types/database";
 
@@ -408,6 +414,7 @@ const STEPS = [
 
 export function LuckyDrawCtaSection({ app, wedding }: { app: AppSettings; wedding: WeddingSettings }) {
   const registerLabel = wedding.cta_primary_label ?? "Win a Special Gift";
+  const open = isRegistrationEffectiveOpen(app);
   return (
     <Section labelledBy="lucky-draw-title">
       <Container width="wide">
@@ -417,13 +424,17 @@ export function LuckyDrawCtaSection({ app, wedding }: { app: AppSettings; weddin
               eyebrow="Wedding Lucky Draw"
               title={<span id="lucky-draw-title">Join our wedding gift draw</span>}
               intro={
-                app.registration_open
+                open
                   ? "Join our wedding gift draw for a chance to win a special gift. Open for every guest — from the Bride's side and the Groom's side alike."
-                  : "Registration for the lucky draw is now closed. Thank you to everyone who took part."
+                  : LUCKY_DRAW_CLOSED_MESSAGE
               }
             />
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              {app.registration_open ? (
+            <div className="mt-5 rounded-[var(--radius-control)] border border-champagne-gold/50 bg-card-surface px-4 py-3 text-[13px] text-dark-walnut">
+              <p className="font-semibold tracking-[0.06em] text-[#8b1a1a] uppercase">{LUCKY_DRAW_DEADLINE_HEADING} (IST)</p>
+              <p className="mt-1 text-secondary-text">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}</p>
+            </div>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+              {open ? (
                 <ButtonLink href="/register" variant="filled" size="lg" className="w-full sm:w-auto text-center">
                   {registerLabel}
                 </ButtonLink>

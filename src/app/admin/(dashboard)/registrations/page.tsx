@@ -3,8 +3,10 @@ import { requireAdminPage } from "@/lib/auth/admin";
 import { AdminPageHeader, Pagination, Panel, StatCard } from "@/components/admin/ui";
 import { ToggleSetting } from "@/components/admin/ToggleSetting";
 import { ParticipantFilterBar, ParticipantTable } from "@/components/admin/ParticipantTable";
+import { DeleteParticipantButton, RestoreParticipantButton } from "@/components/admin/DeleteParticipantButton";
 import { ButtonLink } from "@/components/buttons/Button";
 import { EmptyState, ErrorState } from "@/components/feedback/States";
+import { isRegistrationEffectiveOpen, LUCKY_DRAW_DEADLINE_HEADING, LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL } from "@/config/lucky-draw";
 import { ADMIN_PAGE_SIZE } from "@/config/site";
 import { filtersToQuery, listParticipants, parseParticipantFilters } from "@/services/admin/participants";
 import { cn } from "@/lib/utils/cn";
@@ -18,22 +20,27 @@ export default async function RegistrationsPage({ searchParams }: Props) {
   const { supabase } = await requireAdminPage();
   const rawParams = await searchParams;
   const filters = parseParticipantFilters(rawParams);
+  const showingDeleted = filters.deleted === "deleted";
 
-  const [appRes, statsRes, listRes, tzRes] = await Promise.all([
+  const [appRes, statsRes, listRes, tzRes, drawRes] = await Promise.all([
     supabase.from("app_settings").select("*").single<AppSettings>(),
     supabase.rpc("admin_dashboard_stats"),
     listParticipants(supabase, filters),
     supabase.from("wedding_settings").select("timezone").single(),
+    supabase.from("lucky_draws").select("id").eq("status", "completed").maybeSingle(),
   ]);
 
   const app = appRes.data;
   const s = statsRes.data as DashboardStats | null;
-  const open = app?.registration_open ?? false;
+  const manualOpen = app?.registration_open ?? false;
+  const open = app ? isRegistrationEffectiveOpen(app) : false;
   const tz = (tzRes.data as { timezone: string } | null)?.timezone ?? "Asia/Kolkata";
+  const drawDone = !!drawRes.data;
   const { rows, count, error } = listRes;
   const pageCount = Math.max(1, Math.ceil(count / ADMIN_PAGE_SIZE));
   const exportQuery = filtersToQuery({ ...filters, page: 1 });
   const sep = exportQuery ? "&" : "?";
+  const tabHref = (del: "" | "deleted") => `/admin/registrations${filtersToQuery(filters, { deleted: del, page: 1 })}`;
 
   const totalReg = s?.total_registered ?? 0;
   const totalVer = s?.total_verified ?? 0;
@@ -85,16 +92,19 @@ export default async function RegistrationsPage({ searchParams }: Props) {
               "The public registration form displays that registration is currently closed."
             )}
           </p>
+          <p className="mt-1.5 text-[12px] font-medium text-muted-gold">
+            {LUCKY_DRAW_DEADLINE_HEADING} (IST) · {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
+          </p>
         </div>
         <div className="w-full max-w-[360px]">
           <ToggleSetting
             settingKey="registration_open"
-            value={open}
-            label={open ? "Close registrations" : "Open registrations"}
+            value={manualOpen}
+            label={manualOpen ? "Close registrations" : "Open registrations"}
             onLabel="Open"
             offLabel="Closed"
             confirmOff="New guests will not be able to register. Existing registrations are kept."
-            confirmOn="The registration form will be available to the public again."
+            confirmOn="The registration form will be available to the public again (until the 12 Dec 2026 deadline)."
           />
         </div>
       </section>
@@ -111,9 +121,39 @@ export default async function RegistrationsPage({ searchParams }: Props) {
 
       {/* Full registration records table with filters and pagination */}
       <Panel
-        title={`All Registered Guests (${count})`}
-        description="Private registrations with contact information, family side, verification status, and timestamps."
+        title={showingDeleted ? `Deleted Participants (${count})` : `All Registered Guests (${count})`}
+        description={
+          showingDeleted
+            ? "Soft-deleted participants excluded from active counts and Lucky Draw eligibility."
+            : "Private registrations with contact information, family side, verification status, and timestamps."
+        }
         className="mt-6"
+        actions={
+          <div className="flex rounded-[var(--radius-control)] border border-soft-border p-0.5" role="tablist" aria-label="Registration archive view">
+            <Link
+              href={tabHref("")}
+              role="tab"
+              aria-selected={!showingDeleted}
+              className={cn(
+                "rounded-[4px] px-3 py-1.5 text-[13px]",
+                !showingDeleted ? "bg-dark-walnut text-soft-cream" : "text-secondary-text hover:text-dark-walnut",
+              )}
+            >
+              Active
+            </Link>
+            <Link
+              href={tabHref("deleted")}
+              role="tab"
+              aria-selected={showingDeleted}
+              className={cn(
+                "rounded-[4px] px-3 py-1.5 text-[13px]",
+                showingDeleted ? "bg-dark-walnut text-soft-cream" : "text-secondary-text hover:text-dark-walnut",
+              )}
+            >
+              Deleted ({s?.total_deleted ?? 0})
+            </Link>
+          </div>
+        }
       >
         <ParticipantFilterBar filters={filters} basePath="/admin/registrations" />
 
@@ -121,7 +161,19 @@ export default async function RegistrationsPage({ searchParams }: Props) {
           <ErrorState title="Registrations could not be loaded" />
         ) : rows.length ? (
           <>
-            <ParticipantTable rows={rows} filters={filters} basePath="/admin/registrations" timezone={tz} />
+            <ParticipantTable
+              rows={rows}
+              filters={filters}
+              basePath="/admin/registrations"
+              timezone={tz}
+              actions={(p) =>
+                showingDeleted ? (
+                  <RestoreParticipantButton participant={p} />
+                ) : (
+                  <DeleteParticipantButton participant={p} disabled={drawDone} />
+                )
+              }
+            />
             <Pagination
               page={filters.page}
               pageCount={pageCount}

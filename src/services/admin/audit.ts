@@ -4,6 +4,8 @@ const LABELS: Record<string, string> = {
   "participant.manual_verify": "Manual verification",
   "participant.verification_reverted": "Verification reverted",
   "participant.registration_status": "Registration status changed",
+  "participant.deleted": "Participant deleted",
+  "participant.restored": "Participant restored",
   "participants.export": "Participants exported",
   "auth.sign_in": "Administrator signed in",
   "auth.sign_out": "Administrator signed out",

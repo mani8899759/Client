@@ -5,6 +5,7 @@ import { ToggleSetting } from "@/components/admin/ToggleSetting";
 import { ConfirmActionButton } from "@/components/admin/forms";
 import { DrawConfigForm, ExecuteDrawButton } from "./DrawControls";
 import { voidDraw } from "./actions";
+import { isRegistrationEffectiveOpen } from "@/config/lucky-draw";
 import { SIDE_LABEL } from "@/config/site";
 import { formatDateTimeInZone } from "@/lib/utils/datetime";
 import { cn } from "@/lib/utils/cn";
@@ -56,7 +57,7 @@ export default async function LuckyDrawPage() {
   const eligible = s ? (verifiedOnly ? s.total_verified : s.total_registered) : 0;
   const eligibleBride = s ? (verifiedOnly ? s.bride_verified : s.bride_registered) : 0;
   const eligibleGroom = s ? (verifiedOnly ? s.groom_verified : s.groom_registered) : 0;
-  const registrationClosed = app ? !app.registration_open : false;
+  const registrationClosed = app ? !isRegistrationEffectiveOpen(app) : false;
   const enough = eligible >= cfg.winner_count && eligible > 0;
 
   let winners: LuckyDrawWinner[] = [];

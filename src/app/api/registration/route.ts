@@ -5,6 +5,7 @@ import { consumeRateLimit, logSecurityEvent } from "@/lib/security/rate-limit";
 import { clientIp, hashIdentifier, isSameOrigin } from "@/lib/security/request";
 import { fieldErrorsOf, normalizeEmail, normalizeIndianMobile, registrationSchema } from "@/lib/validation/participant";
 import { getAppSettings } from "@/services/content";
+import { isRegistrationEffectiveOpen, LUCKY_DRAW_CLOSED_MESSAGE } from "@/config/lucky-draw";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,10 @@ export async function POST(request: Request) {
   const normalizedMobile = normalizeIndianMobile(input.mobile)!;
   const app = await getAppSettings();
 
+  if (!isRegistrationEffectiveOpen(app)) {
+    return json(403, { error: LUCKY_DRAW_CLOSED_MESSAGE, closed: true });
+  }
+
   const cookieStore = await cookies();
   const visitorId = cookieStore.get("wedding_visitor_id")?.value;
 
@@ -85,7 +90,7 @@ export async function POST(request: Request) {
         error: "This mobile number or email address is already registered. Each guest can register only once.",
       });
     case "closed":
-      return json(403, { error: "Registration is closed." });
+      return json(403, { error: LUCKY_DRAW_CLOSED_MESSAGE, closed: true });
     default:
       return json(422, { error: "Please check your details and try again." });
   }

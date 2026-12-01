@@ -4,6 +4,15 @@ import { Eyebrow } from "@/components/typography/Headings";
 import { ButtonLink } from "@/components/buttons/Button";
 import { Reveal } from "@/components/motion/Reveal";
 import { RegistrationForm } from "@/components/forms/RegistrationForm";
+import {
+  isRegistrationEffectiveOpen,
+  LUCKY_DRAW_CLOSED_HEADING,
+  LUCKY_DRAW_CLOSED_MESSAGE,
+  LUCKY_DRAW_DEADLINE_HEADING,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE,
+} from "@/config/lucky-draw";
 import { getAppSettings, getWeddingSettings } from "@/services/content";
 import { coupleNames } from "@/lib/utils/names";
 import { isServiceRoleConfigured } from "@/lib/env";
@@ -21,7 +30,8 @@ const STEPS = [
 export default async function RegisterPage() {
   const [app, wedding] = await Promise.all([getAppSettings(), getWeddingSettings()]);
   const names = coupleNames(wedding);
-  const available = app.registration_open && isServiceRoleConfigured();
+  const serviceReady = isServiceRoleConfigured();
+  const available = serviceReady && isRegistrationEffectiveOpen(app);
 
   return (
     <section className="pt-12 pb-20 sm:pt-16 lg:pt-24 lg:pb-28">
@@ -34,7 +44,20 @@ export default async function RegisterPage() {
               <p className="mt-6 text-body text-secondary-text">
                 Register as a guest of {names.joined}&apos;s wedding celebration. Each guest can register once.
               </p>
-              <ol className="mt-10 border-t border-soft-border">
+
+              <div className="mt-6 rounded-[var(--radius-control)] border border-champagne-gold/60 bg-soft-cream/80 p-4">
+                <p className="text-[11px] font-semibold tracking-[0.14em] text-[#8b1a1a] uppercase">
+                  {LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE}
+                </p>
+                <p className="mt-1 font-serif text-[18px] text-dark-walnut">
+                  {LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY}
+                </p>
+                <p className="mt-1 text-[13px] text-secondary-text">
+                  {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
+                </p>
+              </div>
+
+              <ol className="mt-8 border-t border-soft-border">
                 {STEPS.map((s, i) => (
                   <li key={s} className="flex gap-5 border-b border-soft-border py-4">
                     <span className="text-numeral text-[20px] leading-6 text-champagne-gold">{String(i + 1).padStart(2, "0")}</span>
@@ -47,16 +70,27 @@ export default async function RegisterPage() {
 
           <div className="min-w-0 lg:col-span-7 lg:col-start-6">
             {available ? (
-              <RegistrationForm consentText={app.consent_text} coupleLabel={names.joined} />
+              <RegistrationForm
+                consentText={app.consent_text}
+                coupleLabel={names.joined}
+                deadlineIso={app.registration_deadline}
+              />
             ) : (
-              <div className="rounded-[var(--radius-surface)] border border-soft-border bg-card-surface p-8 text-center sm:p-12">
+              <div className="rounded-[var(--radius-surface)] border-2 border-[#d4a843]/60 bg-[#fffcf7] p-8 text-center shadow-[0_8px_30px_rgba(61,28,0,0.06)] sm:p-12">
                 <span aria-hidden className="mx-auto block h-12 w-px bg-champagne-gold" />
-                <h2 className="mt-8 text-h1 text-dark-walnut">Registration is closed</h2>
-                <p className="mx-auto mt-4 max-w-[44ch] text-body text-secondary-text">
-                  {app.registration_open
-                    ? "Registration is not available at the moment. Please try again later."
-                    : "Thank you for your interest. Registration for the wedding lucky draw is no longer open."}
+                <p className="mt-6 text-[11px] font-semibold tracking-[0.18em] text-[#8b1a1a] uppercase">
+                  {LUCKY_DRAW_DEADLINE_HEADING} (IST)
                 </p>
+                <h2 className="mt-3 text-h1 text-dark-walnut">{LUCKY_DRAW_CLOSED_HEADING}</h2>
+                <p className="mx-auto mt-4 max-w-[44ch] text-body text-secondary-text">
+                  {!serviceReady && app.registration_open
+                    ? "Registration is not available at the moment. Please try again later."
+                    : LUCKY_DRAW_CLOSED_MESSAGE}
+                </p>
+                <div className="mx-auto mt-6 max-w-[42ch] rounded-[var(--radius-control)] border border-[#d4a843]/50 bg-[#fdf5e6] px-5 py-3.5 text-[13px] text-dark-walnut">
+                  <p className="font-semibold text-[#8b1a1a]">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE}</p>
+                  <p className="mt-1 text-secondary-text">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}</p>
+                </div>
                 <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                   <ButtonLink href="/lucky-draw/winners" variant="filled">
                     Lucky draw winners

@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { requireAdminPage } from "@/lib/auth/admin";
 import { AdminPageHeader, Badge, Panel } from "@/components/admin/ui";
 import { ConfirmActionButton } from "@/components/admin/forms";
+import { DeleteParticipantButton, RestoreParticipantButton } from "@/components/admin/DeleteParticipantButton";
 import { CorrectionForm } from "./CorrectionForm";
 import { manualVerify, revertVerification, setRegistrationStatus } from "../actions";
 import { GENDER_LABEL, SIDE_LABEL } from "@/config/site";
@@ -53,14 +54,17 @@ export default async function ParticipantDetailPage({ params }: { params: Promis
         title={p.full_name}
         description={
           <span className="flex flex-wrap gap-2">
+            {p.is_deleted ? <Badge tone="danger">Deleted</Badge> : null}
             <Badge tone={p.verification_status === "verified" ? "success" : "neutral"}>{p.verification_status === "verified" ? "Verified" : "Pending verification"}</Badge>
             <Badge tone={p.registration_status === "registered" ? "neutral" : "danger"}>{p.registration_status === "registered" ? "Registered" : "Cancelled"}</Badge>
           </span>
         }
         actions={
-          drawDone ? null : (
+          p.is_deleted ? (
+            <RestoreParticipantButton participant={p} variant="primary" />
+          ) : (
             <>
-              {p.verification_status === "pending" && p.registration_status === "registered" ? (
+              {!drawDone && p.verification_status === "pending" && p.registration_status === "registered" ? (
                 <ConfirmActionButton
                   action={manualVerify}
                   fields={{ id: p.id }}
@@ -71,7 +75,7 @@ export default async function ParticipantDetailPage({ params }: { params: Promis
                   requireReason
                 />
               ) : null}
-              {p.verification_status === "verified" ? (
+              {!drawDone && p.verification_status === "verified" ? (
                 <ConfirmActionButton
                   action={revertVerification}
                   fields={{ id: p.id }}
@@ -82,19 +86,22 @@ export default async function ParticipantDetailPage({ params }: { params: Promis
                   requireReason
                 />
               ) : null}
-              <ConfirmActionButton
-                action={setRegistrationStatus}
-                fields={{ id: p.id, status: p.registration_status === "registered" ? "cancelled" : "registered" }}
-                label={p.registration_status === "registered" ? "Cancel registration" : "Reinstate registration"}
-                title={p.registration_status === "registered" ? "Cancel this registration?" : "Reinstate this registration?"}
-                description={
-                  p.registration_status === "registered"
-                    ? "Cancelled participants cannot verify and are excluded from the lucky draw."
-                    : "The participant becomes eligible again, subject to verification."
-                }
-                tone={p.registration_status === "registered" ? "danger" : "default"}
-                requireReason
-              />
+              {!drawDone ? (
+                <ConfirmActionButton
+                  action={setRegistrationStatus}
+                  fields={{ id: p.id, status: p.registration_status === "registered" ? "cancelled" : "registered" }}
+                  label={p.registration_status === "registered" ? "Cancel registration" : "Reinstate registration"}
+                  title={p.registration_status === "registered" ? "Cancel this registration?" : "Reinstate this registration?"}
+                  description={
+                    p.registration_status === "registered"
+                      ? "Cancelled participants cannot verify and are excluded from the lucky draw."
+                      : "The participant becomes eligible again, subject to verification."
+                  }
+                  tone={p.registration_status === "registered" ? "danger" : "default"}
+                  requireReason
+                />
+              ) : null}
+              <DeleteParticipantButton participant={p} disabled={drawDone} variant="danger" />
             </>
           )
         }

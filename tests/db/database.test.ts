@@ -44,6 +44,8 @@ describe("migrations", () => {
     expect(w.rows[0]).toMatchObject({ bride_name: "Priya", groom_name: "Arjun", timezone: "Asia/Kolkata", wedding_time_confirmed: false });
     // Midnight 13 December 2026 in India = 18:30 UTC on 12 December.
     expect(new Date(w.rows[0]!.wedding_date).toISOString()).toBe("2026-12-12T18:30:00.000Z");
+    const dl = await db.query<{ registration_deadline: Date }>("select registration_deadline from app_settings where id");
+    expect(new Date(dl.rows[0]!.registration_deadline).toISOString()).toBe("2026-12-11T18:30:00.000Z");
     const cfg = await db.query<{ winner_count: number; eligibility_rule: string }>(
       "select winner_count, eligibility_rule from lucky_draw_config",
     );
@@ -112,6 +114,15 @@ describe("registration", () => {
     await setAppSettings(db, { registration_open: false });
     expect((await register(db, participantArgs())).status).toBe("closed");
     await setAppSettings(db, { registration_open: true });
+  });
+
+  it("automatically closes registration at and after the registration_deadline", async () => {
+    const { rows } = await db.query<{ registration_deadline: Date }>("select registration_deadline from app_settings where id");
+    const original = rows[0]!.registration_deadline;
+    await db.query("update app_settings set registration_deadline = now() - interval '1 second' where id");
+    expect((await register(db, participantArgs())).status).toBe("closed");
+    await db.query("update app_settings set registration_deadline = $1 where id", [original]);
+    expect((await register(db, participantArgs())).status).toBe("created");
   });
 
   it("does not let the public read or write participants", async () => {
@@ -479,5 +490,67 @@ describe("content RLS", () => {
     );
     const log = await db.query<{ action: string }>("select action from audit_logs where admin_id = $1 order by action", [admin]);
     expect(log.rows.map((r) => r.action)).toEqual(["registration.closed", "verification.deactivated"]);
+  });
+});
+
+describe("soft delete participants", () => {
+  it("lets admins soft-delete participants, excludes them from counts, verification, and lucky draw, and blocks unauthorized users", async () => {
+    const db = await freshDb();
+    const owner = await createAdmin(db, "owner");
+    const admin = await createAdmin(db, "admin");
+    await setAppSettings(db, { verification_enabled: true });
+
+    const pKeep = participantArgs();
+    const pDelete = participantArgs();
+    const rKeep = await register(db, pKeep);
+    const rDelete = await register(db, pDelete);
+    await verify(db, pKeep.normalized_mobile);
+    await verify(db, pDelete.normalized_mobile);
+
+    // Non-admin user is rejected
+    expect(
+      await errorOf(
+        rpcAs(db, crypto.randomUUID(), "select admin_soft_delete_participant($1, null) as r", [rDelete.participant_id]),
+      ),
+    ).toMatch(/forbidden/);
+
+    // Admin soft-deletes pDelete
+    await rpcAs(db, admin, "select admin_soft_delete_participant($1, $2) as r", [
+      rDelete.participant_id,
+      "Duplicate entry test",
+    ]);
+
+    const stats = await rpcAs<{ total_registered: number; total_verified: number; total_deleted: number }>(
+      db,
+      admin,
+      "select admin_dashboard_stats() as r",
+    );
+    expect(stats.total_registered).toBe(1);
+    expect(stats.total_verified).toBe(1);
+    expect(stats.total_deleted).toBe(1);
+
+    // Deleted participant cannot verify by mobile
+    expect((await verify(db, pDelete.normalized_mobile)).status).toBe("not_found");
+
+    // Deleted participant is excluded from draw eligibility & cannot win
+    await setAppSettings(db, { registration_open: false });
+    await rpcAs(db, owner, "select admin_update_draw_config(1, 'verified_only', null) as r");
+    const drawId = await rpcAs<string>(db, owner, "select execute_lucky_draw(1, 'verified_only'::eligibility_rule) as r");
+    const winners = await db.query<{ participant_id: string }>(
+      "select participant_id from lucky_draw_winners where draw_id = $1",
+      [drawId],
+    );
+    expect(winners.rows.map((w) => w.participant_id)).toEqual([rKeep.participant_id]);
+
+    // Audit trail captures deleted_by and timestamp
+    const audit = await db.query<{ action: string; admin_id: string }>(
+      "select action, admin_id from audit_logs where entity_id = $1 and action = 'participant.deleted'",
+      [rDelete.participant_id],
+    );
+    expect(audit.rows).toEqual([{ action: "participant.deleted", admin_id: admin }]);
+
+    // Same mobile/email can re-register cleanly after soft deletion while active stays unique
+    await setAppSettings(db, { registration_open: true });
+    expect((await register(db, { ...pDelete, request_id: crypto.randomUUID() })).status).toBe("created");
   });
 });

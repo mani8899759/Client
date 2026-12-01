@@ -1,10 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check } from "lucide-react";
+import { CalendarClock, Check, Sparkles } from "lucide-react";
 import { Button, ButtonLink } from "@/components/buttons/Button";
 import { Checkbox, FormMessage, TextArea, TextInput } from "@/components/forms/Fields";
+import {
+  isRegistrationDeadlinePassed,
+  LUCKY_DRAW_CLOSED_HEADING,
+  LUCKY_DRAW_CLOSED_MESSAGE,
+  LUCKY_DRAW_DEADLINE_HEADING,
+  LUCKY_DRAW_DEADLINE_SUPPORTING,
+  LUCKY_DRAW_SUCCESS_CLOSING,
+  LUCKY_DRAW_SUCCESS_HEADING,
+  LUCKY_DRAW_SUCCESS_SUBTITLE,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_LINE,
+  LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE,
+} from "@/config/lucky-draw";
 import { SIDE_LABEL } from "@/config/site";
 import { fieldErrorsOf, registrationSchema, type FieldErrors } from "@/lib/validation/participant";
 import { cn } from "@/lib/utils/cn";
@@ -64,16 +77,40 @@ function SideOption({
   );
 }
 
-export function RegistrationForm({ consentText, coupleLabel }: { consentText: string; coupleLabel: string }) {
+export function RegistrationForm({
+  consentText,
+  coupleLabel: _coupleLabel,
+  deadlineIso,
+}: {
+  consentText: string;
+  coupleLabel: string;
+  deadlineIso?: string | null;
+}) {
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<{ name: string; side: Side } | null>(null);
+  const [closed, setClosed] = useState(() => isRegistrationDeadlinePassed(new Date(), deadlineIso));
   const [requestId, setRequestId] = useState(newRequestId);
   const inFlight = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const reduce = useReducedMotion();
+
+  useEffect(() => {
+    if (closed) return;
+    const check = () => {
+      if (isRegistrationDeadlinePassed(new Date(), deadlineIso)) {
+        setClosed(true);
+      }
+    };
+    const timer = window.setInterval(check, 15_000);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [closed, deadlineIso]);
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -85,6 +122,10 @@ export function RegistrationForm({ consentText, coupleLabel }: { consentText: st
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (inFlight.current) return; // guards against double-clicks
+    if (isRegistrationDeadlinePassed(new Date(), deadlineIso)) {
+      setClosed(true);
+      return;
+    }
     setFormError(null);
 
     const payload = { ...values, requestId, gender: values.gender || undefined, side: values.side || undefined };
@@ -113,10 +154,20 @@ export function RegistrationForm({ consentText, coupleLabel }: { consentText: st
           if (attempt === 1) throw new Error("network");
         }
       }
-      const data = (await res!.json().catch(() => ({}))) as { name?: string; side?: Side; error?: string; fieldErrors?: FieldErrors };
+      const data = (await res!.json().catch(() => ({}))) as {
+        name?: string;
+        side?: Side;
+        error?: string;
+        closed?: boolean;
+        fieldErrors?: FieldErrors;
+      };
       if (res!.ok && data.name && data.side) {
         setDone({ name: data.name, side: data.side });
         window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        return;
+      }
+      if (res!.status === 403 && data.closed) {
+        setClosed(true);
         return;
       }
       if (data.fieldErrors) setErrors(data.fieldErrors);
@@ -135,18 +186,34 @@ export function RegistrationForm({ consentText, coupleLabel }: { consentText: st
         initial={reduce ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.22, 0.61, 0.36, 1] }}
-        className="rounded-[var(--radius-surface)] border border-soft-border bg-card-surface p-8 sm:p-12"
+        className="rounded-[var(--radius-surface)] border-2 border-[#d4a843]/70 bg-[#fffcf7] p-7 shadow-[0_10px_32px_rgba(139,26,26,0.08)] sm:p-11"
         role="status"
       >
-        <span className="flex size-12 items-center justify-center rounded-full border border-muted-sage text-muted-sage">
-          <Check className="size-5" strokeWidth={1.5} aria-hidden />
-        </span>
-        <h2 className="mt-8 text-h1 text-dark-walnut sm:text-[36px]">Welcome to the Celebration!</h2>
-        <p className="mt-3 text-body text-secondary-text">
-          Your registration for {coupleLabel}&apos;s wedding celebration has been successfully completed.
+        <div className="flex size-12 items-center justify-center rounded-full border border-[#d4a843] bg-[#fdf5e6] text-[#8b1a1a]">
+          <Check className="size-6" strokeWidth={2} aria-hidden />
+        </div>
+        <h2 className="mt-6 font-[family-name:var(--font-playfair)] text-[28px] font-bold text-[#3d1c00] sm:text-[36px]">
+          <span aria-hidden className="text-[#8b1a1a]">✓ </span>
+          {LUCKY_DRAW_SUCCESS_HEADING}
+        </h2>
+        <p className="mt-3 text-[17px] font-medium text-[#5c4033]">{LUCKY_DRAW_SUCCESS_SUBTITLE}</p>
+
+        <div className="mt-6 rounded-[12px] border border-[#d4a843] bg-[#fdf5e6] px-5 py-4 text-[#3d1c00]">
+          <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.16em] text-[#8b1a1a] uppercase">
+            <Sparkles className="size-3.5 text-[#8b1a1a]" aria-hidden />
+            <span>{LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE}</span>
+          </div>
+          <p className="mt-1.5 font-[family-name:var(--font-playfair)] text-[18px] font-semibold text-[#3d1c00] sm:text-[20px]">
+            {LUCKY_DRAW_WINNER_ANNOUNCEMENT_LINE}
+          </p>
+          <p className="mt-1 text-[13px] text-[#5c4033]">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}</p>
+        </div>
+
+        <p className="mt-5 font-[family-name:var(--font-serif)] text-[18px] italic text-[#8b1a1a]">
+          {LUCKY_DRAW_SUCCESS_CLOSING}
         </p>
 
-        <dl className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius-control)] border border-soft-border bg-soft-border sm:grid-cols-2">
+        <dl className="mt-7 grid gap-px overflow-hidden rounded-[var(--radius-control)] border border-soft-border bg-soft-border sm:grid-cols-2">
           <div className="bg-soft-cream px-5 py-4">
             <dt className="text-meta text-secondary-text">Guest</dt>
             <dd className="mt-1 font-serif text-[24px] text-dark-walnut">{done.name}</dd>
@@ -157,7 +224,7 @@ export function RegistrationForm({ consentText, coupleLabel }: { consentText: st
           </div>
         </dl>
 
-        <div className="mt-8 border-l border-champagne-gold pl-5">
+        <div className="mt-7 border-l-2 border-champagne-gold pl-5">
           <p className="text-meta text-muted-gold">Next step · at the wedding</p>
           <p className="mt-2 text-body text-dark-walnut">
             Scan the common event QR code displayed at the venue and enter the mobile number you registered with. Verification
@@ -165,12 +232,15 @@ export function RegistrationForm({ consentText, coupleLabel }: { consentText: st
           </p>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-9 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href="/" variant="filled">
             Back to the wedding
           </ButtonLink>
+          <ButtonLink href="/lucky-draw/winners" variant="primary">
+            View winner announcement details
+          </ButtonLink>
           <Button
-            variant="primary"
+            variant="ghost"
             onClick={() => {
               setValues(EMPTY);
               setErrors({});
@@ -185,14 +255,67 @@ export function RegistrationForm({ consentText, coupleLabel }: { consentText: st
     );
   }
 
+  if (closed) {
+    return (
+      <div
+        className="rounded-[var(--radius-surface)] border-2 border-[#d4a843]/60 bg-[#fffcf7] p-8 text-center shadow-[0_8px_30px_rgba(61,28,0,0.06)] sm:p-12"
+        role="status"
+      >
+        <span aria-hidden className="mx-auto block h-12 w-px bg-champagne-gold" />
+        <p className="mt-6 text-[11px] font-semibold tracking-[0.18em] text-[#8b1a1a] uppercase">
+          {LUCKY_DRAW_DEADLINE_HEADING} (IST)
+        </p>
+        <h2 className="mt-3 text-h1 text-dark-walnut">{LUCKY_DRAW_CLOSED_HEADING}</h2>
+        <p className="mx-auto mt-4 max-w-[44ch] text-body text-secondary-text">{LUCKY_DRAW_CLOSED_MESSAGE}</p>
+        <div className="mx-auto mt-6 max-w-[42ch] rounded-[var(--radius-control)] border border-[#d4a843]/50 bg-[#fdf5e6] px-5 py-3.5 text-[13px] text-dark-walnut">
+          <p className="font-semibold text-[#8b1a1a]">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE}</p>
+          <p className="mt-1 text-secondary-text">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}</p>
+        </div>
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <ButtonLink href="/lucky-draw/winners" variant="filled">
+            Lucky draw winners
+          </ButtonLink>
+          <ButtonLink href="/" variant="primary">
+            Back to home
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <form
-      ref={formRef}
-      onSubmit={submit}
-      noValidate
-      className="rounded-[var(--radius-surface)] border border-soft-border bg-card-surface p-6 sm:p-10"
-      aria-describedby={formError ? "registration-error" : undefined}
-    >
+    <div className="space-y-6">
+      {/* Prominent Registration Deadline Announcement Banner */}
+      <div
+        role="note"
+        aria-label="Lucky Draw Registration Deadline"
+        className="rounded-[var(--radius-surface)] border-2 border-[#d4a843]/75 bg-gradient-to-br from-[#fffcf7] via-[#fdf5e6] to-[#f7ebd4] p-5 shadow-[0_6px_24px_rgba(139,26,26,0.07)] sm:p-6"
+      >
+        <div className="flex items-start gap-3.5">
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full border border-[#d4a843]/70 bg-[#fffcf7] text-[#8b1a1a]">
+            <CalendarClock className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[12px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase sm:text-[13px]">
+              {LUCKY_DRAW_DEADLINE_HEADING}
+            </p>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-[#5c4033] sm:text-[15px]">
+              {LUCKY_DRAW_DEADLINE_SUPPORTING}
+            </p>
+            <p className="mt-2 text-[12px] font-medium text-[#7b6a58]">
+              {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <form
+        ref={formRef}
+        onSubmit={submit}
+        noValidate
+        className="rounded-[var(--radius-surface)] border border-soft-border bg-card-surface p-6 sm:p-10"
+        aria-describedby={formError ? "registration-error" : undefined}
+      >
       <fieldset>
         <legend className="text-meta text-muted-gold">I am a guest of the</legend>
         <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-invalid={err("side") ? true : undefined}>
@@ -317,5 +440,6 @@ export function RegistrationForm({ consentText, coupleLabel }: { consentText: st
         </Button>
       </div>
     </form>
+    </div>
   );
 }
