@@ -43,7 +43,7 @@ export async function executeDraw(_: ActionState, fd: FormData): Promise<ActionS
     });
     if (error) return fail(friendlyDbError(error));
     refresh();
-    return ok("The lucky draw is complete. Results are saved and locked.", { drawId: data as string });
+    return ok("The lucky draw is complete. Three winners are saved and published to the homepage.", { drawId: data as string });
   });
 }
 

@@ -56,7 +56,7 @@ const NAV: Array<{ group: string | null; items: NavItem[] }> = [
   {
     group: "Lucky Draw",
     items: [
-      { href: "/admin/lucky-draw", label: "Lucky Draw", icon: Ticket },
+      { href: "/admin/lucky-draw", label: "Lucky Draw Management", icon: Ticket },
       { href: "/admin/winners", label: "Winners", icon: Gift },
     ],
   },

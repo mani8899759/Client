@@ -49,7 +49,7 @@ describe("migrations", () => {
     const cfg = await db.query<{ winner_count: number; eligibility_rule: string }>(
       "select winner_count, eligibility_rule from lucky_draw_config",
     );
-    expect(cfg.rows).toEqual([{ winner_count: 11, eligibility_rule: "verified_only" }]);
+    expect(cfg.rows).toEqual([{ winner_count: 3, eligibility_rule: "all_registered" }]);
     const p = await db.query<{ n: number }>("select count(*)::int n from participants");
     expect(p.rows[0]!.n).toBe(0);
   });
@@ -267,23 +267,21 @@ describe("participant corrections", () => {
 });
 
 describe("lucky draw", () => {
-  async function setup(verifiedCount: number, pendingCount = 0) {
+  async function setup(registeredCount: number, cancelledCount = 0) {
     const db = await freshDb();
     const owner = await createAdmin(db, "owner");
     const admin = await createAdmin(db, "admin");
-    await setAppSettings(db, { verification_enabled: true });
-    for (let i = 0; i < verifiedCount; i += 1) {
-      const a = participantArgs();
-      await register(db, a);
-      await verify(db, a.normalized_mobile);
-    }
-    for (let i = 0; i < pendingCount; i += 1) {
+    for (let i = 0; i < registeredCount; i += 1) {
       await register(db, participantArgs());
+    }
+    for (let i = 0; i < cancelledCount; i += 1) {
+      const r = await register(db, participantArgs());
+      await db.query("update participants set registration_status = 'cancelled' where id = $1", [r.participant_id]);
     }
     await setAppSettings(db, { registration_open: false });
     return { db, owner, admin };
   }
-  const execute = (db: Db, uid: string, count = 11, rule = "verified_only") =>
+  const execute = (db: Db, uid: string, count = 3, rule = "all_registered") =>
     rpcAs<string>(db, uid, "select execute_lucky_draw($1, $2::eligibility_rule) as r", [count, rule]);
 
   it("refuses to run with zero eligible participants", async () => {
@@ -291,53 +289,75 @@ describe("lucky draw", () => {
     expect(await errorOf(execute(db, owner))).toMatch(/no_eligible_participants/);
   });
 
-  it("refuses to run with insufficient eligible participants", async () => {
-    const { db, owner } = await setup(1);
+  it("refuses to run with fewer than 3 eligible participants", async () => {
+    const { db, owner } = await setup(2);
     expect(await errorOf(execute(db, owner))).toMatch(/insufficient_eligible_participants/);
     const draws = await db.query<{ n: number }>("select count(*)::int n from lucky_draws");
     expect(draws.rows[0]!.n).toBe(0);
   });
 
-  it("selects one winner from one eligible participant when configured for one", async () => {
+  it("selects one winner from one eligible participant when explicitly configured for one", async () => {
     const { db, owner } = await setup(1);
-    await rpcAs(db, owner, "select admin_update_draw_config(1, 'verified_only', null) as r");
-    await execute(db, owner, 1);
+    await rpcAs(db, owner, "select admin_update_draw_config(1, 'all_registered', null) as r");
+    await execute(db, owner, 1, "all_registered");
     const w = await db.query<{ n: number }>("select count(*)::int n from lucky_draw_winners");
     expect(w.rows[0]!.n).toBe(1);
   });
 
-  it("selects exactly 11 unique verified winners from a larger combined pool", async () => {
-    const { db, owner } = await setup(30, 10);
+  it("selects exactly 3 unique winners without verification, excludes late entrants, and auto-publishes", async () => {
+    const { db, owner } = await setup(10);
+    // Insert a participant whose registered_at is after the deadline to ensure deadline eligibility filtering
+    const late = participantArgs();
+    await db.query(
+      `insert into participants (full_name, mobile_number, normalized_mobile, email, normalized_email,
+        gender, address, side, consent, consent_timestamp, consent_policy_version, registered_at)
+       values ($1,$2,$3,$4,$5,'male',$6,'bride',true,now(),'2026-11-v1','2026-12-12T00:05:00+05:30')`,
+      [late.full_name, late.mobile, late.normalized_mobile, late.email, late.normalized_email, late.address],
+    );
+
     const drawId = await execute(db, owner);
-    const w = await db.query<{ participant_id: string; winner_position: number; verification_status: string; side: string }>(
-      `select w.participant_id, w.winner_position, p.verification_status, p.side
+    const w = await db.query<{
+      participant_id: string;
+      winner_position: number;
+      verification_status: string;
+      full_name: string;
+      public_display_name: string;
+    }>(
+      `select w.participant_id, w.winner_position, p.verification_status, p.full_name, w.public_display_name
          from lucky_draw_winners w join participants p on p.id = w.participant_id
         where w.draw_id = $1 order by w.winner_position`,
       [drawId],
     );
-    expect(w.rows).toHaveLength(11);
-    expect(new Set(w.rows.map((r) => r.participant_id)).size).toBe(11);
-    expect(w.rows.map((r) => r.winner_position)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(w.rows.every((r) => r.verification_status === "verified")).toBe(true);
+    expect(w.rows).toHaveLength(3);
+    expect(new Set(w.rows.map((r) => r.participant_id)).size).toBe(3);
+    expect(w.rows.map((r) => r.winner_position)).toEqual([1, 2, 3]);
+    expect(w.rows.every((r) => r.verification_status === "pending")).toBe(true);
+    expect(w.rows.every((r) => r.public_display_name === r.full_name)).toBe(true);
 
     const d = await db.query<{ eligible_count: number; snapshot_len: number }>(
       "select eligible_count, jsonb_array_length(eligible_participant_snapshot) snapshot_len from lucky_draws where id = $1",
       [drawId],
     );
-    expect(d.rows[0]).toEqual({ eligible_count: 30, snapshot_len: 30 });
+    expect(d.rows[0]).toEqual({ eligible_count: 10, snapshot_len: 10 });
+
+    const pub = await asRole(db, "anon", null, (tx) =>
+      tx.query<{ r: { status: string; winners: Array<Record<string, unknown>> } }>("select get_public_winners() r"),
+    );
+    expect(pub.rows[0]!.r.status).toBe("announced");
+    expect(pub.rows[0]!.r.winners).toHaveLength(3);
   });
 
-  it("works with exactly 11 eligible participants", async () => {
-    const { db, owner } = await setup(11);
+  it("works with exactly 3 eligible participants", async () => {
+    const { db, owner } = await setup(3);
     const drawId = await execute(db, owner);
     const w = await db.query<{ n: number }>("select count(distinct participant_id)::int n from lucky_draw_winners where draw_id = $1", [
       drawId,
     ]);
-    expect(w.rows[0]!.n).toBe(11);
+    expect(w.rows[0]!.n).toBe(3);
   });
 
   it("prevents reruns, rejects non-owners, open registration and stale confirmation", async () => {
-    const { db, owner, admin } = await setup(12);
+    const { db, owner, admin } = await setup(6);
     expect(await errorOf(execute(db, admin))).toMatch(/owner_required/);
     expect(await errorOf(execute(db, owner, 5))).toMatch(/config_changed/);
     await setAppSettings(db, { registration_open: true });
@@ -352,7 +372,7 @@ describe("lucky draw", () => {
   });
 
   it("keeps results immutable and closes verification after the draw", async () => {
-    const { db, owner } = await setup(11);
+    const { db, owner } = await setup(3);
     const drawId = await execute(db, owner);
     expect(await errorOf(db.query("delete from lucky_draw_winners"))).toMatch(/lucky_draw_immutable/);
     expect(await errorOf(db.query("update lucky_draw_winners set winner_position = winner_position + 100"))).toMatch(
@@ -365,37 +385,30 @@ describe("lucky draw", () => {
     expect((await verify(db, late.normalized_mobile)).status).toBe("closed");
   });
 
-  it("only widens eligibility to all registered participants when an owner decides so", async () => {
-    const { db, owner, admin } = await setup(2, 12);
-    expect(
-      await errorOf(rpcAs(db, admin, "select admin_update_draw_config(11, 'all_registered', null) as r")),
-    ).toMatch(/owner_required/);
-    await rpcAs(db, owner, "select admin_update_draw_config(11, 'all_registered', null) as r");
-    const drawId = await execute(db, owner, 11, "all_registered");
-    const d = await db.query<{ eligible_count: number }>("select eligible_count from lucky_draws where id = $1", [drawId]);
-    expect(d.rows[0]!.eligible_count).toBe(14);
-  });
-
-  it("publishes only safe fields, only when made public, and supports an audited void + redraw", async () => {
-    const { db, owner, admin } = await setup(15);
+  it("publishes only safe fields, tracks gift collection / not_present status, and supports an audited void + redraw", async () => {
+    const { db, owner, admin } = await setup(5);
     const pending = await asRole(db, "anon", null, (tx) => tx.query<{ r: { status: string } }>("select get_public_winners() r"));
     expect(pending.rows[0]!.r.status).toBe("pending");
 
     const drawId = await execute(db, owner);
-    await setAppSettings(db, { winners_public: true });
     const pub = await asRole(db, "anon", null, (tx) =>
       tx.query<{ r: { status: string; winners: Array<Record<string, unknown>> } }>("select get_public_winners() r"),
     );
     expect(pub.rows[0]!.r.status).toBe("announced");
-    expect(pub.rows[0]!.r.winners).toHaveLength(11);
+    expect(pub.rows[0]!.r.winners).toHaveLength(3);
     expect(Object.keys(pub.rows[0]!.r.winners[0]!).sort()).toEqual(["display_name", "position", "side"]);
 
-    const winner = await db.query<{ id: string }>("select id from lucky_draw_winners where draw_id = $1 limit 1", [drawId]);
-    await rpcAs(db, admin, "select admin_update_winner($1, 'contacted', null, 'Called on Sunday') as r", [winner.rows[0]!.id]);
-    const gs = await db.query<{ gift_status: string }>("select gift_status from lucky_draw_winners where id = $1", [
-      winner.rows[0]!.id,
-    ]);
-    expect(gs.rows[0]!.gift_status).toBe("contacted");
+    const winnersRows = await db.query<{ id: string }>("select id from lucky_draw_winners where draw_id = $1 order by winner_position", [drawId]);
+    await rpcAs(db, admin, "select admin_update_winner($1, 'delivered', null, 'Handed at stage') as r", [winnersRows.rows[0]!.id]);
+    await rpcAs(db, admin, "select admin_update_winner($1, 'not_present', null, 'Not at venue') as r", [winnersRows.rows[1]!.id]);
+    const gs = await db.query<{ gift_status: string; status_updated_by: string | null; status_updated_at: string | null }>(
+      "select gift_status, status_updated_by, status_updated_at from lucky_draw_winners where id in ($1, $2) order by winner_position",
+      [winnersRows.rows[0]!.id, winnersRows.rows[1]!.id],
+    );
+    expect(gs.rows[0]!.gift_status).toBe("delivered");
+    expect(gs.rows[0]!.status_updated_by).toBe(admin);
+    expect(gs.rows[0]!.status_updated_at).not.toBeNull();
+    expect(gs.rows[1]!.gift_status).toBe("not_present");
 
     expect(await errorOf(rpcAs(db, admin, "select admin_void_draw($1, 'Mistake in pool') as r", [drawId]))).toMatch(
       /owner_required/,
@@ -534,8 +547,8 @@ describe("soft delete participants", () => {
 
     // Deleted participant is excluded from draw eligibility & cannot win
     await setAppSettings(db, { registration_open: false });
-    await rpcAs(db, owner, "select admin_update_draw_config(1, 'verified_only', null) as r");
-    const drawId = await rpcAs<string>(db, owner, "select execute_lucky_draw(1, 'verified_only'::eligibility_rule) as r");
+    await rpcAs(db, owner, "select admin_update_draw_config(1, 'all_registered', null) as r");
+    const drawId = await rpcAs<string>(db, owner, "select execute_lucky_draw(1, 'all_registered'::eligibility_rule) as r");
     const winners = await db.query<{ participant_id: string }>(
       "select participant_id from lucky_draw_winners where draw_id = $1",
       [drawId],

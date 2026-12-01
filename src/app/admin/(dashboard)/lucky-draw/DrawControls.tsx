@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/admin/forms";
 import { ASelect, AText } from "@/components/admin/fields";
 import { Button } from "@/components/buttons/Button";
-import { Checkbox } from "@/components/forms/Fields";
 import { ConfirmationDialog } from "@/components/feedback/ConfirmationDialog";
 import { useToast } from "@/components/feedback/Toast";
 import { executeDraw, saveDrawConfig } from "./actions";
@@ -68,15 +67,16 @@ export function ExecuteDrawButton({
   winnerCount,
   rule,
   eligible,
+  registrationClosed,
   disabled,
 }: {
   winnerCount: number;
   rule: EligibilityRule;
   eligible: number;
+  registrationClosed: boolean;
   disabled: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [ack, setAck] = useState(false);
   const [pending, start] = useTransition();
   const { notify } = useToast();
   const router = useRouter();
@@ -89,7 +89,6 @@ export function ExecuteDrawButton({
       const r = await executeDraw(null, fd);
       if (r) notify(r.message, r.ok ? "success" : "error");
       if (r?.ok) setOpen(false);
-      setAck(false);
       router.refresh();
     });
   };
@@ -97,34 +96,46 @@ export function ExecuteDrawButton({
   return (
     <>
       <p className="text-[14px] text-secondary-text">
-        {disabled ? "Complete the steps above to enable the draw." : "Everything is ready. You will be asked to confirm before the draw runs."}
+        {!registrationClosed
+          ? "Registration is currently open. Close registration above (or wait until 12 December 2026 at 12:00 AM IST) before running the Lucky Draw."
+          : eligible < winnerCount
+            ? `At least ${winnerCount} eligible participants are required to conduct the Lucky Draw. Currently ${eligible} eligible.`
+            : "Registration is closed and eligible participants are finalised. Click below to select 3 random winners and publish them to the homepage."}
       </p>
-      <Button variant="filled" size="lg" className="mt-4" disabled={disabled} onClick={() => setOpen(true)}>
-        Execute lucky draw
+      <Button
+        variant="filled"
+        size="lg"
+        className="mt-4 bg-[#8b1a1a]! text-[#fdf5e6]! hover:bg-[#721515]!"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <span aria-hidden>🎉 </span>RUN LUCKY DRAW
       </Button>
       <ConfirmationDialog
         open={open}
-        title="Execute the lucky draw?"
-        description={
-          <>
-            <span className="block">
-              <strong className="font-normal text-dark-walnut">{winnerCount}</strong> unique winners will be selected from{" "}
-              <strong className="font-normal text-dark-walnut">{eligible}</strong> {rule === "verified_only" ? "verified" : "registered"} participants (Bride Side and Groom Side
-              combined).
-            </span>
-            <span className="mt-2 block">The result is saved permanently and cannot be re-run.</span>
-          </>
-        }
-        confirmLabel="Run the draw"
+        title="Ready to Conduct the Lucky Draw?"
+        description="Three winners will be randomly selected from the eligible registered participants."
+        confirmLabel="Confirm & Run Lucky Draw"
+        cancelLabel="Cancel"
         loading={pending}
-        confirmDisabled={!ack}
+        confirmDisabled={pending}
         onConfirm={run}
-        onCancel={() => {
-          setOpen(false);
-          setAck(false);
-        }}
+        onCancel={() => setOpen(false)}
       >
-        <Checkbox label="I confirm the configuration above is correct." checked={ack} onChange={(e) => setAck(e.target.checked)} />
+        <dl className="grid gap-2 rounded-[var(--radius-control)] border border-soft-border bg-soft-cream/70 p-4 text-[13px]">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-secondary-text">Total eligible participants</dt>
+            <dd className="font-semibold text-dark-walnut tabular-nums">{eligible}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-secondary-text">Number of winners to be selected</dt>
+            <dd className="font-semibold text-dark-walnut tabular-nums">{winnerCount}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-secondary-text">Registration closing status</dt>
+            <dd className="font-semibold text-[#8b1a1a]">{registrationClosed ? "Closed" : "Open"}</dd>
+          </div>
+        </dl>
       </ConfirmationDialog>
     </>
   );

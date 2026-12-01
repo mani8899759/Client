@@ -24,7 +24,7 @@ export function DeleteParticipantButton({
       title="Delete this participant?"
       description={
         <div className="space-y-3">
-          <p>Are you sure you want to remove this participant from the Lucky Draw?</p>
+          <p>Are you sure you want to remove this person from the Lucky Draw?</p>
           <div className="rounded-[var(--radius-control)] border border-soft-border bg-soft-cream/70 p-3 text-[13px] text-dark-walnut">
             <p className="font-medium">{participant.full_name}</p>
             <p className="mt-0.5 text-secondary-text">

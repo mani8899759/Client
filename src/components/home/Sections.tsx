@@ -21,6 +21,7 @@ import {
   isRegistrationEffectiveOpen,
   LUCKY_DRAW_CLOSED_MESSAGE,
   LUCKY_DRAW_DEADLINE_HEADING,
+  LUCKY_DRAW_NOTICE_COLLECTION,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
 } from "@/config/lucky-draw";
 import type { VenueWithEvents } from "@/services/content";
@@ -407,9 +408,9 @@ export function LiveTeaserSection({ stream, timezone }: { stream: LiveStream | n
 }
 
 const STEPS = [
-  { title: "Register for Draw", text: "Add your details and choose Bride Side or Groom Side. It takes a minute." },
-  { title: "Verify at Venue", text: "Scan the common event QR code at the wedding and enter your registered mobile number." },
-  { title: "Win a Special Gift", text: "Verified guests enter our wedding lucky draw. 11 special gifts will be presented to drawn winners!" },
+  { title: "Register Before Deadline", text: "Add your details and choose Bride Side or Groom Side before 12 December 2026 at 12:00 AM IST." },
+  { title: "Eligible Automatically", text: "Your valid registration enters you directly into the Lucky Draw — no OTP or extra verification required." },
+  { title: "3 Lucky Winners", text: "Three winners are randomly selected and announced at Eco Villagio Resorts on 13 December 2026 at 11:00 AM." },
 ];
 
 export function LuckyDrawCtaSection({ app, wedding }: { app: AppSettings; wedding: WeddingSettings }) {
@@ -425,13 +426,14 @@ export function LuckyDrawCtaSection({ app, wedding }: { app: AppSettings; weddin
               title={<span id="lucky-draw-title">Join our wedding gift draw</span>}
               intro={
                 open
-                  ? "Join our wedding gift draw for a chance to win a special gift. Open for every guest — from the Bride's side and the Groom's side alike."
+                  ? "Join our wedding gift draw for a chance to win a special gift. Every registered guest from the Bride's side and the Groom's side participates automatically."
                   : LUCKY_DRAW_CLOSED_MESSAGE
               }
             />
             <div className="mt-5 rounded-[var(--radius-control)] border border-champagne-gold/50 bg-card-surface px-4 py-3 text-[13px] text-dark-walnut">
               <p className="font-semibold tracking-[0.06em] text-[#8b1a1a] uppercase">{LUCKY_DRAW_DEADLINE_HEADING} (IST)</p>
               <p className="mt-1 text-secondary-text">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}</p>
+              <p className="mt-1 font-medium text-dark-walnut">{LUCKY_DRAW_NOTICE_COLLECTION}</p>
             </div>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               {open ? (
@@ -444,7 +446,7 @@ export function LuckyDrawCtaSection({ app, wedding }: { app: AppSettings; weddin
               </ButtonLink>
             </div>
             <p className="mt-4 text-[13px] text-secondary-text">
-              * Note: Participation offers an opportunity to win a special gift, not a guarantee that every registrant will receive one.
+              * Note: Three winners will be selected at random from eligible registrations. Winners must be present at the venue to collect their gift.
             </p>
           </Reveal>
           <ol className="grid gap-px overflow-hidden rounded-[var(--radius-control)] border border-soft-border bg-soft-border sm:grid-cols-3 lg:col-span-7">

@@ -8,7 +8,7 @@ export type EventType = "engagement" | "haldi" | "mehendi" | "sangeet" | "weddin
 export type MediaType = "photo" | "video";
 export type VideoSource = "upload" | "youtube";
 export type StreamStatus = "upcoming" | "live" | "ended";
-export type GiftStatus = "pending" | "contacted" | "delivered";
+export type GiftStatus = "pending" | "contacted" | "delivered" | "not_present";
 export type EligibilityRule = "verified_only" | "all_registered";
 export type AdminRole = "owner" | "admin";
 
@@ -278,6 +278,8 @@ export interface LuckyDrawWinner {
   public_display_name: string;
   gift_status: GiftStatus;
   gift_notes: string | null;
+  status_updated_at?: string | null;
+  status_updated_by?: string | null;
   participant?: Pick<Participant, "full_name" | "mobile_number" | "email" | "side"> | null;
 }
 
@@ -302,6 +304,9 @@ export interface AdminProfile {
 
 export interface DashboardStats {
   total_registered: number;
+  eligible_participants?: number;
+  bride_eligible?: number;
+  groom_eligible?: number;
   total_cancelled: number;
   total_deleted?: number;
   bride_registered: number;

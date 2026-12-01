@@ -9,6 +9,11 @@ import {
   LUCKY_DRAW_CLOSED_HEADING,
   LUCKY_DRAW_CLOSED_MESSAGE,
   LUCKY_DRAW_DEADLINE_HEADING,
+  LUCKY_DRAW_NOTICE_ATTENDANCE,
+  LUCKY_DRAW_NOTICE_COLLECTION,
+  LUCKY_DRAW_NOTICE_HEADING,
+  LUCKY_DRAW_VENUE_MAPS_URL,
+  LUCKY_DRAW_VENUE_NAME,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE,
@@ -21,10 +26,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Register", description: "Register for the wedding lucky draw." };
 
 const STEPS = [
-  "Register below and choose Bride Side or Groom Side.",
-  "At the wedding, scan the common event QR code.",
-  "Enter your registered mobile number to verify.",
-  "Verified guests are entered into the lucky draw.",
+  "Register below before 12 December 2026 at 12:00 AM (IST) and choose Bride Side or Groom Side.",
+  "Your completed registration automatically enters you into the Lucky Draw — no OTP or extra verification required.",
+  "Three Lucky Draw winners will be randomly selected and announced on 13 December 2026 at 11:00 AM IST at Eco Villagio Resorts.",
+  "Selected winners must be present at the wedding venue to collect their gifts.",
 ];
 
 export default async function RegisterPage() {
@@ -55,6 +60,23 @@ export default async function RegisterPage() {
                 <p className="mt-1 text-[13px] text-secondary-text">
                   {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
                 </p>
+                <p className="mt-2 text-[12px] text-[#5c4033]">
+                  Venue: {LUCKY_DRAW_VENUE_NAME}{" "}
+                  <a
+                    href={LUCKY_DRAW_VENUE_MAPS_URL}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="font-medium text-[#8b1a1a] underline underline-offset-2"
+                  >
+                    Directions
+                  </a>
+                </p>
+              </div>
+
+              <div className="mt-4 rounded-[var(--radius-control)] border border-[#d4a843]/50 bg-[#fffcf7] p-4 text-[13px] text-[#5c4033]">
+                <p className="text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">{LUCKY_DRAW_NOTICE_HEADING}</p>
+                <p className="mt-1.5 leading-relaxed">{LUCKY_DRAW_NOTICE_ATTENDANCE}</p>
+                <p className="mt-1 font-medium text-dark-walnut">{LUCKY_DRAW_NOTICE_COLLECTION}</p>
               </div>
 
               <ol className="mt-8 border-t border-soft-border">

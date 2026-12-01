@@ -11,9 +11,15 @@ import {
   LUCKY_DRAW_CLOSED_MESSAGE,
   LUCKY_DRAW_DEADLINE_HEADING,
   LUCKY_DRAW_DEADLINE_SUPPORTING,
+  LUCKY_DRAW_NOTICE_ATTENDANCE,
+  LUCKY_DRAW_NOTICE_COLLECTION,
+  LUCKY_DRAW_NOTICE_HEADING,
   LUCKY_DRAW_SUCCESS_CLOSING,
   LUCKY_DRAW_SUCCESS_HEADING,
   LUCKY_DRAW_SUCCESS_SUBTITLE,
+  LUCKY_DRAW_SUCCESS_VENUE_NOTE,
+  LUCKY_DRAW_VENUE_MAPS_URL,
+  LUCKY_DRAW_VENUE_NAME,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_LINE,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE,
@@ -206,7 +212,7 @@ export function RegistrationForm({
           <p className="mt-1.5 font-[family-name:var(--font-playfair)] text-[18px] font-semibold text-[#3d1c00] sm:text-[20px]">
             {LUCKY_DRAW_WINNER_ANNOUNCEMENT_LINE}
           </p>
-          <p className="mt-1 text-[13px] text-[#5c4033]">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}</p>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-[#5c4033]">{LUCKY_DRAW_SUCCESS_VENUE_NOTE}</p>
         </div>
 
         <p className="mt-5 font-[family-name:var(--font-serif)] text-[18px] italic text-[#8b1a1a]">
@@ -225,10 +231,19 @@ export function RegistrationForm({
         </dl>
 
         <div className="mt-7 border-l-2 border-champagne-gold pl-5">
-          <p className="text-meta text-muted-gold">Next step · at the wedding</p>
-          <p className="mt-2 text-body text-dark-walnut">
-            Scan the common event QR code displayed at the venue and enter the mobile number you registered with. Verification
-            confirms your entry into the lucky draw.
+          <p className="text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">{LUCKY_DRAW_NOTICE_HEADING}</p>
+          <p className="mt-2 text-body text-dark-walnut">{LUCKY_DRAW_NOTICE_ATTENDANCE}</p>
+          <p className="mt-1 text-[14px] font-medium text-[#5c4033]">{LUCKY_DRAW_NOTICE_COLLECTION}</p>
+          <p className="mt-2 text-[13px] text-secondary-text">
+            Venue: {LUCKY_DRAW_VENUE_NAME}{" "}
+            <a
+              href={LUCKY_DRAW_VENUE_MAPS_URL}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="font-medium text-[#8b1a1a] underline underline-offset-2"
+            >
+              View Google Maps
+            </a>
           </p>
         </div>
 
@@ -425,6 +440,12 @@ export function RegistrationForm({
           label={consentText}
           className="sm:col-span-2"
         />
+
+        <div className="rounded-[var(--radius-control)] border border-[#d4a843]/55 bg-[#fffcf7] px-4 py-3.5 text-[13px] text-[#5c4033] sm:col-span-2">
+          <p className="text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">{LUCKY_DRAW_NOTICE_HEADING}</p>
+          <p className="mt-1">{LUCKY_DRAW_NOTICE_ATTENDANCE}</p>
+          <p className="mt-1 font-medium text-dark-walnut">{LUCKY_DRAW_NOTICE_COLLECTION}</p>
+        </div>
       </div>
 
       {formError ? (

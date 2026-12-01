@@ -32,37 +32,44 @@ export default async function WinnersAdminPage() {
     winners = (data as WinnerWithContact[] | null) ?? [];
   }
   const delivered = winners.filter((w) => w.gift_status === "delivered").length;
-  const contacted = winners.filter((w) => w.gift_status === "contacted").length;
+  const notPresent = winners.filter((w) => w.gift_status === "not_present").length;
+  const pending = winners.length - delivered - notPresent;
 
   return (
     <>
       <AdminPageHeader
         eyebrow="Lucky Draw"
-        title="Winners"
+        title="Winners & Gift Collection"
         description={draw ? `Draw completed ${formatDateTimeInZone(draw.executed_at, tz)}. Mobile numbers are visible here only — never on the public page.` : "Winners appear here after the draw is executed."}
       />
       {draw ? (
         <>
           <div className="grid grid-cols-3 gap-3">
-            <StatCard label="Pending" value={winners.length - delivered - contacted} />
-            <StatCard label="Contacted" value={contacted} />
-            <StatCard label="Delivered" value={delivered} tone="accent" />
+            <StatCard label="Pending Collection" value={pending} />
+            <StatCard label="Gift Collected" value={delivered} tone="accent" />
+            <StatCard label="Not Present" value={notPresent} />
           </div>
           <Panel title="Public announcement" className="mt-6">
             <ToggleSetting
               settingKey="winners_public"
               value={appRes.data?.winners_public ?? false}
-              label="Show winners on /lucky-draw/winners"
+              label="Show winners on public homepage & /lucky-draw/winners"
               onLabel="Published"
               offLabel="Hidden"
-              confirmOn="Winners will be announced publicly (position, display name and side only)."
-              confirmOff="The public page will say the winners will be announced soon."
+              confirmOn="Winners will be announced publicly (position, registered name and side only)."
+              confirmOff="The public pages will show “Winners will be announced on 13 December 2026 at 11:00 AM.”"
             />
           </Panel>
           <Panel title={`${winners.length} winners`} className="mt-6">
             <ul className="flex flex-col gap-3">
               {winners.map((w) => (
-                <WinnerRow key={w.id} winner={w} mobile={w.participant ? formatMobile(w.participant.normalized_mobile) : ""} />
+                <WinnerRow
+                  key={w.id}
+                  winner={w}
+                  mobile={w.participant ? formatMobile(w.participant.normalized_mobile) : ""}
+                  selectedAt={draw.executed_at}
+                  timezone={tz}
+                />
               ))}
             </ul>
           </Panel>

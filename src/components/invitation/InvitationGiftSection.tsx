@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Gift, Sparkles } from "lucide-react";
 import {
   LUCKY_DRAW_DEADLINE_HEADING,
+  LUCKY_DRAW_NOTICE_COLLECTION,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
 } from "@/config/lucky-draw";
 import type { WeddingSettings } from "@/types/database";
@@ -66,6 +67,9 @@ export function InvitationGiftSection({ wedding }: { wedding: WeddingSettings })
           </p>
           <p className="mt-1 text-[12px] text-[#5c4033]">
             {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
+          </p>
+          <p className="mt-1 text-[11px] font-medium text-[#7b6a58]">
+            {LUCKY_DRAW_NOTICE_COLLECTION}
           </p>
         </div>
       </div>

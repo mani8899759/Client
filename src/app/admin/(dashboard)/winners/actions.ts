@@ -9,7 +9,9 @@ export async function updateWinner(_: ActionState, fd: FormData): Promise<Action
     const id = uuid(fd, "id");
     const gift = str(fd, "gift_status");
     if (!id) return fail("Invalid winner.");
-    if (gift !== "pending" && gift !== "contacted" && gift !== "delivered") return fail("Choose a gift status.");
+    if (gift !== "pending" && gift !== "contacted" && gift !== "delivered" && gift !== "not_present") {
+      return fail("Choose a gift collection status.");
+    }
     const name = str(fd, "public_display_name");
     if (name && name.length > 80) return fail("Display name must be 80 characters or fewer.", { public_display_name: ["Too long."] });
     const notes = str(fd, "gift_notes");
@@ -22,7 +24,8 @@ export async function updateWinner(_: ActionState, fd: FormData): Promise<Action
     });
     if (error) return fail(friendlyDbError(error));
     revalidatePath("/admin/winners");
+    revalidatePath("/admin/lucky-draw");
     revalidatePublic();
-    return ok("Winner updated.");
+    return ok("Winner collection status updated.");
   });
 }

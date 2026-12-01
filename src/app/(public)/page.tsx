@@ -7,6 +7,7 @@ import {
   VenuePreviewSection,
   WelcomeSection,
 } from "@/components/home/Sections";
+import { LuckyDrawWinnersSection } from "@/components/home/LuckyDrawWinnersSection";
 import { WatchCelebrationLiveSection } from "@/components/home/WatchCelebrationLiveSection";
 import { PhotoAccessSection } from "@/components/home/PhotoAccessSection";
 import { OFFICIAL_LOGO } from "@/config/logo";
@@ -18,15 +19,16 @@ import {
   getFeaturedGallery,
   getLiveStreams,
   getLocations,
+  getPublicWinners,
   getStoryEntries,
   getWeddingSettings,
   pickFeaturedStream,
 } from "@/services/content";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [wedding, app, story, events, gallery, streams, venues] = await Promise.all([
+  const [wedding, app, story, events, gallery, streams, venues, winnersResult] = await Promise.all([
     getWeddingSettings(),
     getAppSettings(),
     getStoryEntries(),
@@ -34,6 +36,7 @@ export default async function HomePage() {
     getFeaturedGallery(6),
     getLiveStreams(),
     getLocations(),
+    getPublicWinners(),
   ]);
 
   const featuredStream = pickFeaturedStream(streams);
@@ -73,7 +76,10 @@ export default async function HomePage() {
       {/* 8. Access Your Wedding Photos — NEW SECTION */}
       <PhotoAccessSection wedding={wedding} />
 
-      {/* 9. Win a Special Gift CTA section & Lucky Draw verification */}
+      {/* 9. Lucky Draw Winners (automatically updates when admin runs draw) */}
+      <LuckyDrawWinnersSection result={winnersResult} timezone={wedding.timezone} />
+
+      {/* 10. Win a Special Gift CTA section */}
       <LuckyDrawCtaSection app={app} wedding={wedding} />
     </>
   );

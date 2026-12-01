@@ -13,26 +13,42 @@ export const LUCKY_DRAW_REGISTRATION_DEADLINE_ISO = "2026-12-12T00:00:00+05:30" 
 export const LUCKY_DRAW_REGISTRATION_DEADLINE_MS = Date.parse(LUCKY_DRAW_REGISTRATION_DEADLINE_ISO);
 
 /** Exact UI copy required for the registration deadline banner. */
-export const LUCKY_DRAW_DEADLINE_HEADING = "REGISTRATION CLOSES: 12 DECEMBER 2026 AT 12:00 AM" as const;
+export const LUCKY_DRAW_DEADLINE_HEADING = "REGISTRATION CLOSES ON 12 DECEMBER 2026 AT 12:00 AM" as const;
+export const LUCKY_DRAW_DEADLINE_DISPLAY = "12 December 2026 at 12:00 AM IST" as const;
 export const LUCKY_DRAW_DEADLINE_SUPPORTING =
   "Complete your registration before the deadline to participate in the Lucky Draw." as const;
 
 /** Exact UI copy required when registration is closed (manual or past deadline). */
 export const LUCKY_DRAW_CLOSED_HEADING = "Registration Closed" as const;
 export const LUCKY_DRAW_CLOSED_MESSAGE =
-  "Lucky Draw registration is now closed. Thank you for your interest!" as const;
+  "Lucky Draw registration is now closed. Thank you for your participation!" as const;
 
-/** Exact UI copy required for winner announcement details. */
+/** Exact UI copy required for winner announcement & venue gift collection details. */
+export const LUCKY_DRAW_WINNER_COUNT = 3 as const;
 export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE = "Lucky Draw Winners Announcement" as const;
 export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY = "13 December 2026 — 11:00 AM IST" as const;
 export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_LINE =
+  "Lucky Draw Winners will be announced on 13 December 2026 at 11:00 AM." as const;
+export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING =
   "Winners will be announced on 13 December 2026 at 11:00 AM." as const;
 export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL =
-  "Winner results will be announced on 13 December 2026 at 11:00 AM IST." as const;
+  "Three Lucky Draw winners will be announced at the wedding venue on 13 December 2026 at 11:00 AM." as const;
+
+export const LUCKY_DRAW_VENUE_NAME = "Eco Villagio Resorts, Gummadavelly, Kandukur, Telangana, India" as const;
+export const LUCKY_DRAW_VENUE_MAPS_URL =
+  "https://maps.google.com?q=S.NO,%20132,%20Eco%20Villagio,%20Gummadavelly,%20Kandukur,%20Telangana,%20India" as const;
+
+export const LUCKY_DRAW_NOTICE_HEADING = "Important Notice" as const;
+export const LUCKY_DRAW_NOTICE_ATTENDANCE =
+  "Registered participants are requested to be present at the wedding venue on 13 December 2026 at 11:00 AM for the Lucky Draw announcement." as const;
+export const LUCKY_DRAW_NOTICE_COLLECTION =
+  "Selected winners must be present at the venue to collect their gifts." as const;
 
 /** Exact UI copy required upon successful registration. */
 export const LUCKY_DRAW_SUCCESS_HEADING = "Registration Successful!" as const;
 export const LUCKY_DRAW_SUCCESS_SUBTITLE = "Thank you for registering for our Lucky Draw!" as const;
+export const LUCKY_DRAW_SUCCESS_VENUE_NOTE =
+  "Please be present at the wedding venue to participate in the celebration and collect your gift if selected." as const;
 export const LUCKY_DRAW_SUCCESS_CLOSING = "Stay tuned and best wishes!" as const;
 
 /**
