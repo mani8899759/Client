@@ -166,7 +166,7 @@ export default async function LuckyDrawPage({ searchParams }: Props) {
       />
 
       {/* Phase 3 Top Summary Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <StatCard label="Total Registered Participants" value={s?.total_registered ?? "—"} />
         <StatCard
           label="Total Eligible Participants"
