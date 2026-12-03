@@ -12,16 +12,23 @@ export const PRIMARY_CTA = { href: "/register", label: "Win a Special Gift" } as
 export const SIDE_LABEL = { bride: "Bride Side", groom: "Groom Side" } as const;
 export const GENDER_LABEL = { male: "Male", female: "Female" } as const;
 export const GIFT_STATUS_LABEL = {
-  pending: "Pending Collection",
-  delivered: "Gift Collected",
+  selected: "Selected",
+  pending_attendance: "Pending Attendance",
+  present_at_venue: "Present at Venue",
   not_present: "Not Present",
+  replaced: "Replaced",
+  delivered: "Gift Collected",
+  pending: "Pending Collection",
   contacted: "Contacted",
 } as const;
 
 export const LUCKY_DRAW_CLAIM_STATUS_OPTIONS = [
-  { value: "pending", label: "Pending Collection" },
-  { value: "delivered", label: "Gift Collected" },
+  { value: "selected", label: "Selected" },
+  { value: "pending_attendance", label: "Pending Attendance" },
+  { value: "present_at_venue", label: "Present at Venue" },
   { value: "not_present", label: "Not Present" },
+  { value: "replaced", label: "Replaced" },
+  { value: "delivered", label: "Gift Collected" },
 ] as const;
 export const STREAM_STATUS_LABEL = { upcoming: "Upcoming", live: "Live Now", ended: "Replay" } as const;
 

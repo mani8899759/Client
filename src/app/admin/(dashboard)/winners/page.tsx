@@ -28,6 +28,7 @@ export default async function WinnersAdminPage() {
       .from("lucky_draw_winners")
       .select("*, participant:participants(full_name, side, normalized_mobile)")
       .eq("draw_id", draw.id)
+      .eq("is_active", true)
       .order("winner_position");
     winners = (data as WinnerWithContact[] | null) ?? [];
   }

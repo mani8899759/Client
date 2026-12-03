@@ -2,31 +2,25 @@ import { Award, CalendarClock, MapPin, Sparkles } from "lucide-react";
 import { Container, Section } from "@/components/layout/Container";
 import { Reveal } from "@/components/motion/Reveal";
 import {
-  LUCKY_DRAW_NOTICE_ATTENDANCE,
-  LUCKY_DRAW_NOTICE_COLLECTION,
-  LUCKY_DRAW_NOTICE_HEADING,
+  LUCKY_DRAW_HOMEPAGE_PUBLISHED_SUBTITLE,
+  LUCKY_DRAW_VENUE_ANNOUNCEMENT_COPY,
   LUCKY_DRAW_VENUE_MAPS_URL,
   LUCKY_DRAW_VENUE_NAME,
+  LUCKY_DRAW_VENUE_REQUEST_COPY,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY,
-  LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING,
 } from "@/config/lucky-draw";
 import { SIDE_LABEL } from "@/config/site";
-import { formatInZone } from "@/lib/utils/datetime";
 import type { PublicWinners } from "@/types/database";
 
 export function LuckyDrawWinnersSection({
   result,
-  timezone,
 }: {
   result: PublicWinners;
-  timezone: string;
+  timezone?: string;
 }) {
   const winners = result.status === "announced" && Array.isArray(result.winners) ? result.winners : [];
   const announced = winners.length > 0;
-  const announcedDate = result.announced_at
-    ? formatInZone(result.announced_at, timezone, { day: "numeric", month: "long", year: "numeric" })
-    : null;
 
   return (
     <Section labelledBy="homepage-winners-heading" className="bg-[#fdf5e6]/70">
@@ -34,24 +28,24 @@ export function LuckyDrawWinnersSection({
         <div className="mx-auto max-w-[980px] rounded-[var(--radius-surface)] border-2 border-[#d4a843]/65 bg-[#fffcf7] px-6 py-10 shadow-[0_10px_36px_rgba(61,28,0,0.06)] sm:px-10 sm:py-12">
           <Reveal className="text-center">
             <p className="text-[12px] font-bold tracking-[0.18em] text-[#8b1a1a] uppercase">
-              <span aria-hidden>🎉 </span>LUCKY DRAW WINNERS
+              {announced ? (
+                <>
+                  <span aria-hidden>🎉 </span>LUCKY DRAW WINNERS
+                </>
+              ) : (
+                "LUCKY DRAW"
+              )}
             </p>
             <h2
               id="homepage-winners-heading"
               className="mt-3 font-[family-name:var(--font-playfair)] text-[32px] font-bold leading-tight text-[#3d1c00] sm:text-[42px]"
             >
-              Lucky Draw Winners
+              {announced ? "Lucky Draw Winners" : "Lucky Draw Announcement"}
             </h2>
             {announced ? (
-              <>
-                <p className="mt-2 font-[family-name:var(--font-serif)] text-[20px] italic text-[#8b1a1a] sm:text-[22px]">
-                  Congratulations to our Lucky Draw winners!
-                </p>
-                <p className="mx-auto mt-2 max-w-[56ch] text-[15px] text-[#5c4033]">
-                  Congratulations! These three guests have been selected in our wedding Lucky Draw.
-                  {announcedDate ? ` Draw completed on ${announcedDate}.` : ""}
-                </p>
-              </>
+              <p className="mx-auto mt-3 max-w-[54ch] font-[family-name:var(--font-serif)] text-[20px] italic text-[#8b1a1a] sm:text-[22px]">
+                {LUCKY_DRAW_HOMEPAGE_PUBLISHED_SUBTITLE}
+              </p>
             ) : (
               <p className="mx-auto mt-3 max-w-[54ch] font-[family-name:var(--font-serif)] text-[19px] text-[#5c4033] sm:text-[21px]">
                 {LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING}
@@ -91,25 +85,27 @@ export function LuckyDrawWinnersSection({
                 <Sparkles className="size-5" aria-hidden />
               </div>
               <p className="mt-3 text-[11px] font-bold tracking-[0.16em] text-[#8b1a1a] uppercase">
-                Lucky Draw Announcement
+                Public Announcement Schedule
               </p>
               <p className="mt-1.5 font-[family-name:var(--font-playfair)] text-[22px] font-semibold text-[#3d1c00]">
                 {LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY}
               </p>
               <p className="mt-2 text-[14px] leading-relaxed text-[#5c4033]">
-                {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
+                {LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING}
               </p>
             </div>
           )}
 
-          {/* Venue & Gift Collection Notice */}
+          {/* Venue Announcement & Gift Collection Details */}
           <div className="mt-9 grid gap-4 border-t border-[#d4a843]/35 pt-7 sm:grid-cols-2">
             <div className="rounded-[12px] border border-soft-border bg-soft-cream/70 p-4 text-[13px] text-[#5c4033]">
               <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">
                 <CalendarClock className="size-3.5" aria-hidden />
-                <span>Lucky Draw Announcement</span>
+                <span>{announced ? "Winner Announcement" : "Venue Gift Collection · 11:00 AM IST"}</span>
               </p>
-              <p className="mt-1.5 font-medium text-[#3d1c00]">{LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}</p>
+              <p className="mt-1.5 font-medium text-[#3d1c00]">
+                {announced ? LUCKY_DRAW_VENUE_ANNOUNCEMENT_COPY : LUCKY_DRAW_VENUE_REQUEST_COPY}
+              </p>
               <p className="mt-2 flex items-start gap-1.5 text-[12px]">
                 <MapPin className="mt-0.5 size-3.5 shrink-0 text-[#8b1a1a]" aria-hidden />
                 <span>{LUCKY_DRAW_VENUE_NAME}</span>
@@ -126,10 +122,12 @@ export function LuckyDrawWinnersSection({
 
             <div className="rounded-[12px] border border-[#d4a843]/55 bg-[#fdf5e6]/70 p-4 text-[13px] text-[#5c4033]">
               <p className="text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">
-                {LUCKY_DRAW_NOTICE_HEADING}
+                Venue Announcement
               </p>
-              <p className="mt-1.5 leading-relaxed">{LUCKY_DRAW_NOTICE_ATTENDANCE}</p>
-              <p className="mt-1.5 font-semibold text-[#3d1c00]">{LUCKY_DRAW_NOTICE_COLLECTION}</p>
+              <p className="mt-1.5 leading-relaxed">{LUCKY_DRAW_VENUE_REQUEST_COPY}</p>
+              <p className="mt-1.5 font-semibold text-[#3d1c00]">
+                13 December 2026 · 11:00 AM IST
+              </p>
             </div>
           </div>
         </div>

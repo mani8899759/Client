@@ -1,4 +1,9 @@
-import { LUCKY_DRAW_REGISTRATION_DEADLINE_ISO } from "@/config/lucky-draw";
+import {
+  LUCKY_DRAW_ANNOUNCEMENT_ISO,
+  LUCKY_DRAW_REGISTRATION_DEADLINE_ISO,
+  LUCKY_DRAW_SCHEDULED_DRAW_ISO,
+  LUCKY_DRAW_VENUE_TIME_ISO,
+} from "@/config/lucky-draw";
 import { WEDDING_IDENTITY } from "@/config/wedding";
 import type { AppSettings, WeddingSettings } from "@/types/database";
 
@@ -105,6 +110,9 @@ export const DEFAULT_WEDDING: WeddingSettings = {
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   registration_open: true,
   registration_deadline: LUCKY_DRAW_REGISTRATION_DEADLINE_ISO,
+  draw_scheduled_at: LUCKY_DRAW_SCHEDULED_DRAW_ISO,
+  announcement_scheduled_at: LUCKY_DRAW_ANNOUNCEMENT_ISO,
+  venue_announcement_at: LUCKY_DRAW_VENUE_TIME_ISO,
   verification_enabled: true,
   winners_public: false,
   live_section_visible: true,

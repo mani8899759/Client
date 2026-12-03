@@ -8,7 +8,15 @@ export type EventType = "engagement" | "haldi" | "mehendi" | "sangeet" | "weddin
 export type MediaType = "photo" | "video";
 export type VideoSource = "upload" | "youtube";
 export type StreamStatus = "upcoming" | "live" | "ended";
-export type GiftStatus = "pending" | "contacted" | "delivered" | "not_present";
+export type GiftStatus =
+  | "selected"
+  | "pending_attendance"
+  | "present_at_venue"
+  | "not_present"
+  | "replaced"
+  | "delivered"
+  | "pending"
+  | "contacted";
 export type EligibilityRule = "verified_only" | "all_registered";
 export type AdminRole = "owner" | "admin";
 
@@ -114,6 +122,9 @@ export interface WeddingSettings {
 export interface AppSettings {
   registration_open: boolean;
   registration_deadline?: string | null;
+  draw_scheduled_at?: string | null;
+  announcement_scheduled_at?: string | null;
+  venue_announcement_at?: string | null;
   verification_enabled: boolean;
   winners_public: boolean;
   live_section_visible: boolean;
@@ -264,7 +275,8 @@ export interface LuckyDraw {
   winner_count: number;
   eligibility_rule: EligibilityRule;
   eligible_count: number;
-  executed_by: string;
+  executed_by: string | null;
+  execution_source?: "scheduled" | "manual";
   executed_at: string;
   voided_at: string | null;
   void_reason: string | null;
@@ -278,9 +290,41 @@ export interface LuckyDrawWinner {
   public_display_name: string;
   gift_status: GiftStatus;
   gift_notes: string | null;
+  selection_source?: "random" | "replacement";
+  is_active?: boolean;
+  replaced_from_winner_id?: string | null;
+  replaced_at?: string | null;
+  replaced_by?: string | null;
+  replace_reason?: string | null;
   status_updated_at?: string | null;
   status_updated_by?: string | null;
   participant?: Pick<Participant, "full_name" | "mobile_number" | "email" | "side"> | null;
+}
+
+export interface LuckyDrawReplacement {
+  id: string;
+  draw_id: string;
+  winner_position: number;
+  previous_winner_id: string;
+  original_participant_id: string;
+  replacement_winner_id: string;
+  replacement_participant_id: string;
+  reason: string;
+  replaced_by: string;
+  replaced_at: string;
+  original?: { full_name: string } | null;
+  replacement?: { full_name: string } | null;
+}
+
+export interface LuckyDrawScheduleRun {
+  job_key: "close_registration" | "auto_draw" | "publish_winners";
+  scheduled_for: string;
+  status: "pending" | "completed" | "failed";
+  attempt_count: number;
+  last_checked_at: string | null;
+  executed_at: string | null;
+  error_message: string | null;
+  detail: Record<string, unknown>;
 }
 
 export interface AuditLog {

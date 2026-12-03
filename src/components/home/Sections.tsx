@@ -410,7 +410,7 @@ export function LiveTeaserSection({ stream, timezone }: { stream: LiveStream | n
 const STEPS = [
   { title: "Register Before Deadline", text: "Add your details and choose Bride Side or Groom Side before 12 December 2026 at 12:00 AM IST." },
   { title: "Eligible Automatically", text: "Your valid registration enters you directly into the Lucky Draw — no OTP or extra verification required." },
-  { title: "3 Lucky Winners", text: "Three winners are randomly selected and announced at Eco Villagio Resorts on 13 December 2026 at 11:00 AM." },
+  { title: "Winners & Venue Gifts", text: "Three lucky winners are announced at 10:00 AM on 13 December 2026 and receive their gifts at Eco Villagio Resorts at 11:00 AM." },
 ];
 
 export function LuckyDrawCtaSection({ app, wedding }: { app: AppSettings; wedding: WeddingSettings }) {

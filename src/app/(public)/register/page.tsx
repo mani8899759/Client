@@ -27,9 +27,9 @@ export const metadata: Metadata = { title: "Register", description: "Register fo
 
 const STEPS = [
   "Register below before 12 December 2026 at 12:00 AM (IST) and choose Bride Side or Groom Side.",
-  "Your completed registration automatically enters you into the Lucky Draw — no OTP or extra verification required.",
-  "Three Lucky Draw winners will be randomly selected and announced on 13 December 2026 at 11:00 AM IST at Eco Villagio Resorts.",
-  "Selected winners must be present at the wedding venue to collect their gifts.",
+  "Your completed registration enters the Lucky Draw automatically — no OTP or extra verification required.",
+  "Three lucky winners will be selected automatically on 13 December 2026 at 1:00 AM IST and announced on the homepage at 10:00 AM IST.",
+  "Selected winners are requested to be present at Eco Villagio Resorts at 11:00 AM to collect their gifts.",
 ];
 
 export default async function RegisterPage() {

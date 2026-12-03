@@ -5,45 +5,38 @@ import { ButtonLink } from "@/components/buttons/Button";
 import { Reveal } from "@/components/motion/Reveal";
 import {
   isRegistrationEffectiveOpen,
-  LUCKY_DRAW_NOTICE_ATTENDANCE,
-  LUCKY_DRAW_NOTICE_COLLECTION,
-  LUCKY_DRAW_NOTICE_HEADING,
+  LUCKY_DRAW_HOMEPAGE_PUBLISHED_SUBTITLE,
+  LUCKY_DRAW_VENUE_ANNOUNCEMENT_COPY,
   LUCKY_DRAW_VENUE_MAPS_URL,
   LUCKY_DRAW_VENUE_NAME,
+  LUCKY_DRAW_VENUE_REQUEST_COPY,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY,
-  LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING,
   LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE,
 } from "@/config/lucky-draw";
 import { SIDE_LABEL } from "@/config/site";
-import { getAppSettings, getPublicWinners, getWeddingSettings } from "@/services/content";
-import { formatInZone } from "@/lib/utils/datetime";
+import { getAppSettings, getPublicWinners } from "@/services/content";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Lucky Draw Winners" };
 
 /**
- * Public announcement. Shows only position, approved display name, side and
- * announcement date — data comes from get_public_winners(), which never
- * returns contact details.
+ * Public announcement. Shows only position, active display name and side —
+ * data comes from get_public_winners(), which never returns contact details
+ * and never exposes 1:00 AM internal selections before 10:00 AM publication.
  */
 export default async function WinnersPage() {
-  const [result, wedding, app] = await Promise.all([getPublicWinners(), getWeddingSettings(), getAppSettings()]);
+  const [result, app] = await Promise.all([getPublicWinners(), getAppSettings()]);
   const announced = result.status === "announced" && (result.winners?.length ?? 0) > 0;
   const registrationOpen = isRegistrationEffectiveOpen(app);
-  const date = formatInZone(result.announced_at, wedding.timezone, { day: "numeric", month: "long", year: "numeric" });
 
   return (
     <>
       <PageHeader
         align="center"
-        eyebrow="🎉 Wedding Lucky Draw"
-        title={announced ? "Congratulations to our Lucky Draw winners!" : LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE}
-        intro={
-          announced
-            ? `Congratulations! These three guests have been selected in our wedding Lucky Draw.${date ? ` · Announced ${date}.` : ""}`
-            : LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING
-        }
+        eyebrow={announced ? "🎉 LUCKY DRAW WINNERS" : "LUCKY DRAW"}
+        title={announced ? "Lucky Draw Winners" : LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE}
+        intro={announced ? LUCKY_DRAW_HOMEPAGE_PUBLISHED_SUBTITLE : LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING}
       />
       <section aria-label="Winners" className="pb-20 lg:pb-28">
         <Container width="default">
@@ -71,8 +64,8 @@ export default async function WinnersPage() {
               </ol>
 
               <div className="rounded-[var(--radius-surface)] border border-[#d4a843]/60 bg-[#fdf5e6]/80 p-6 text-center text-[14px] text-[#5c4033]">
-                <p className="text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">{LUCKY_DRAW_NOTICE_HEADING}</p>
-                <p className="mt-2">{LUCKY_DRAW_NOTICE_COLLECTION}</p>
+                <p className="text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">Winner Announcement</p>
+                <p className="mt-2 font-medium text-[#3d1c00]">{LUCKY_DRAW_VENUE_ANNOUNCEMENT_COPY}</p>
                 <p className="mt-1 text-[13px]">
                   Venue: {LUCKY_DRAW_VENUE_NAME} ·{" "}
                   <a href={LUCKY_DRAW_VENUE_MAPS_URL} target="_blank" rel="noreferrer noopener" className="font-medium text-[#8b1a1a] underline underline-offset-4">
@@ -92,7 +85,7 @@ export default async function WinnersPage() {
                   {LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY}
                 </p>
                 <p className="mt-1.5 text-[14px] text-secondary-text">
-                  {LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL}
+                  {LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING}
                 </p>
                 <p className="mt-2 text-[13px] text-[#5c4033]">
                   Venue: {LUCKY_DRAW_VENUE_NAME}{" "}
@@ -102,9 +95,8 @@ export default async function WinnersPage() {
                 </p>
               </div>
               <div className="mt-4 w-full rounded-[var(--radius-control)] border border-[#d4a843]/50 bg-[#fffcf7] px-5 py-4 text-[13px] text-[#5c4033]">
-                <p className="text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">{LUCKY_DRAW_NOTICE_HEADING}</p>
-                <p className="mt-1.5">{LUCKY_DRAW_NOTICE_ATTENDANCE}</p>
-                <p className="mt-1 font-medium text-dark-walnut">{LUCKY_DRAW_NOTICE_COLLECTION}</p>
+                <p className="text-[11px] font-bold tracking-[0.14em] text-[#8b1a1a] uppercase">Venue Gift Collection · 11:00 AM IST</p>
+                <p className="mt-1.5 font-medium text-dark-walnut">{LUCKY_DRAW_VENUE_REQUEST_COPY}</p>
               </div>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 {registrationOpen ? (

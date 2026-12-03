@@ -4,6 +4,8 @@ const MESSAGES: Record<string, string> = {
   owner_required: "Only an owner account can perform this action.",
   reason_required: "Please give a reason of at least 5 characters.",
   not_found: "The record could not be found.",
+  not_eligible: "Only active participants registered before the deadline can be selected as a winner.",
+  winner_already_selected: "This participant is already an active Lucky Draw winner.",
   duplicate: "Another participant already uses this mobile number or email address.",
   invalid: "Some values are invalid. Please check the form.",
   already_verified: "This participant is already verified.",

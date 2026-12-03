@@ -12,6 +12,17 @@ export const LUCKY_DRAW_TIMEZONE = "Asia/Kolkata" as const;
 export const LUCKY_DRAW_REGISTRATION_DEADLINE_ISO = "2026-12-12T00:00:00+05:30" as const;
 export const LUCKY_DRAW_REGISTRATION_DEADLINE_MS = Date.parse(LUCKY_DRAW_REGISTRATION_DEADLINE_ISO);
 
+/** Automatic random selection: 13 December 2026 at 1:00 AM IST (12 Dec 19:30 UTC). */
+export const LUCKY_DRAW_SCHEDULED_DRAW_ISO = "2026-12-13T01:00:00+05:30" as const;
+export const LUCKY_DRAW_SCHEDULED_DRAW_MS = Date.parse(LUCKY_DRAW_SCHEDULED_DRAW_ISO);
+
+/** Automatic public homepage publication: 13 December 2026 at 10:00 AM IST (13 Dec 04:30 UTC). */
+export const LUCKY_DRAW_ANNOUNCEMENT_ISO = "2026-12-13T10:00:00+05:30" as const;
+export const LUCKY_DRAW_ANNOUNCEMENT_MS = Date.parse(LUCKY_DRAW_ANNOUNCEMENT_ISO);
+
+/** Venue announcement & gift collection: 13 December 2026 at 11:00 AM IST (13 Dec 05:30 UTC). */
+export const LUCKY_DRAW_VENUE_TIME_ISO = "2026-12-13T11:00:00+05:30" as const;
+
 /** Exact UI copy required for the registration deadline banner. */
 export const LUCKY_DRAW_DEADLINE_HEADING = "REGISTRATION CLOSES ON 12 DECEMBER 2026 AT 12:00 AM" as const;
 export const LUCKY_DRAW_DEADLINE_DISPLAY = "12 December 2026 at 12:00 AM IST" as const;
@@ -26,13 +37,25 @@ export const LUCKY_DRAW_CLOSED_MESSAGE =
 /** Exact UI copy required for winner announcement & venue gift collection details. */
 export const LUCKY_DRAW_WINNER_COUNT = 3 as const;
 export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_TITLE = "Lucky Draw Winners Announcement" as const;
-export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY = "13 December 2026 — 11:00 AM IST" as const;
+export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_DISPLAY = "13 December 2026 — 10:00 AM IST" as const;
 export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_LINE =
-  "Lucky Draw Winners will be announced on 13 December 2026 at 11:00 AM." as const;
+  "Three lucky winners will be announced on 13 December 2026 at 10:00 AM." as const;
 export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_PENDING =
-  "Winners will be announced on 13 December 2026 at 11:00 AM." as const;
+  "Three lucky winners will be announced on 13 December 2026 at 10:00 AM." as const;
 export const LUCKY_DRAW_WINNER_ANNOUNCEMENT_FULL =
-  "Three Lucky Draw winners will be announced at the wedding venue on 13 December 2026 at 11:00 AM." as const;
+  "Three lucky winners will be announced on 13 December 2026 at 10:00 AM IST, with gifts presented at Eco Villagio Resorts at 11:00 AM." as const;
+
+export const LUCKY_DRAW_HOMEPAGE_PUBLISHED_SUBTITLE = "Congratulations to our three Lucky Draw winners!" as const;
+export const LUCKY_DRAW_VENUE_ANNOUNCEMENT_COPY =
+  "Congratulations! Please be present at Eco Villagio Resorts at 11:00 AM to collect your gift." as const;
+export const LUCKY_DRAW_VENUE_REQUEST_COPY =
+  "Selected winners are requested to be present at Eco Villagio Resorts at 11:00 AM to collect their gifts." as const;
+
+export const LUCKY_DRAW_ADMIN_PENDING_MESSAGE =
+  "Winner selection is scheduled for 13 December 2026 at 1:00 AM." as const;
+export const LUCKY_DRAW_ADMIN_GENERATED_HEADING = "Lucky Draw Successfully Generated" as const;
+export const LUCKY_DRAW_ADMIN_GENERATED_MESSAGE =
+  "Three winners have been randomly selected. Public announcement is scheduled for 10:00 AM." as const;
 
 export const LUCKY_DRAW_VENUE_NAME = "Eco Villagio Resorts, Gummadavelly, Kandukur, Telangana, India" as const;
 export const LUCKY_DRAW_VENUE_MAPS_URL =

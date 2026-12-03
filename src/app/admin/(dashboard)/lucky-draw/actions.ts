@@ -3,10 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { fail, int, ok, revalidatePublic, str, uuid, withAdmin, type ActionState } from "@/lib/admin/actions";
 import { friendlyDbError } from "@/lib/auth/errors";
+import { getServiceSupabase } from "@/lib/supabase/service";
 
 function refresh() {
   revalidatePath("/admin/lucky-draw");
   revalidatePath("/admin/winners");
+  revalidatePath("/admin/participants");
+  revalidatePath("/admin/audit");
   revalidatePath("/admin");
   revalidatePublic();
 }
@@ -54,6 +57,38 @@ export async function voidDraw(_: ActionState, fd: FormData): Promise<ActionStat
     const { error } = await supabase.rpc("admin_void_draw", { p_draw_id: id, p_reason: str(fd, "reason") ?? "" });
     if (error) return fail(friendlyDbError(error));
     refresh();
-    return ok("The draw was voided and hidden from the public. You may run a new draw.");
+    return ok("The draw was voided and hidden from the public.");
+  });
+}
+
+export async function replaceWinner(_: ActionState, fd: FormData): Promise<ActionState> {
+  return withAdmin(async ({ supabase }) => {
+    const drawId = uuid(fd, "draw_id");
+    const position = int(fd, "winner_position", 0);
+    const candidateId = uuid(fd, "participant_id");
+    const reason = str(fd, "reason") ?? "Original winner unavailable at venue";
+    if (!drawId || !candidateId || position < 1 || position > 3) {
+      return fail("Select a valid winner slot and eligible participant.");
+    }
+    const { error } = await supabase.rpc("admin_replace_winner", {
+      p_draw_id: drawId,
+      p_winner_position: position,
+      p_replacement_participant_id: candidateId,
+      p_reason: reason,
+    });
+    if (error) return fail(friendlyDbError(error));
+    refresh();
+    return ok(`Winner ${position} updated and synchronised.`);
+  });
+}
+
+export async function retrySchedulerCheck(_: ActionState, _fd: FormData): Promise<ActionState> {
+  return withAdmin(async () => {
+    const service = getServiceSupabase();
+    if (!service) return fail("Service role is not configured.");
+    const { error } = await service.rpc("run_scheduled_lucky_draw_jobs");
+    if (error) return fail(friendlyDbError(error));
+    refresh();
+    return ok("Scheduler check completed.");
   });
 }

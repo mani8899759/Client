@@ -304,7 +304,7 @@ describe("lucky draw", () => {
     expect(w.rows[0]!.n).toBe(1);
   });
 
-  it("selects exactly 3 unique winners without verification, excludes late entrants, and auto-publishes", async () => {
+  it("selects exactly 3 unique winners without verification, excludes late entrants, and keeps results hidden until published", async () => {
     const { db, owner } = await setup(10);
     // Insert a participant whose registered_at is after the deadline to ensure deadline eligibility filtering
     const late = participantArgs();
@@ -322,10 +322,11 @@ describe("lucky draw", () => {
       verification_status: string;
       full_name: string;
       public_display_name: string;
+      gift_status: string;
     }>(
-      `select w.participant_id, w.winner_position, p.verification_status, p.full_name, w.public_display_name
+      `select w.participant_id, w.winner_position, p.verification_status, p.full_name, w.public_display_name, w.gift_status
          from lucky_draw_winners w join participants p on p.id = w.participant_id
-        where w.draw_id = $1 order by w.winner_position`,
+        where w.draw_id = $1 and w.is_active order by w.winner_position`,
       [drawId],
     );
     expect(w.rows).toHaveLength(3);
@@ -333,6 +334,7 @@ describe("lucky draw", () => {
     expect(w.rows.map((r) => r.winner_position)).toEqual([1, 2, 3]);
     expect(w.rows.every((r) => r.verification_status === "pending")).toBe(true);
     expect(w.rows.every((r) => r.public_display_name === r.full_name)).toBe(true);
+    expect(w.rows.every((r) => r.gift_status === "selected")).toBe(true);
 
     const d = await db.query<{ eligible_count: number; snapshot_len: number }>(
       "select eligible_count, jsonb_array_length(eligible_participant_snapshot) snapshot_len from lucky_draws where id = $1",
@@ -340,6 +342,11 @@ describe("lucky draw", () => {
     );
     expect(d.rows[0]).toEqual({ eligible_count: 10, snapshot_len: 10 });
 
+    // 1:00 AM selection stays hidden publicly until Operation C (10:00 AM) or explicit publish
+    const beforePub = await asRole(db, "anon", null, (tx) => tx.query<{ r: { status: string } }>("select get_public_winners() r"));
+    expect(beforePub.rows[0]!.r.status).toBe("pending");
+
+    await setAppSettings(db, { winners_public: true });
     const pub = await asRole(db, "anon", null, (tx) =>
       tx.query<{ r: { status: string; winners: Array<Record<string, unknown>> } }>("select get_public_winners() r"),
     );
@@ -350,7 +357,7 @@ describe("lucky draw", () => {
   it("works with exactly 3 eligible participants", async () => {
     const { db, owner } = await setup(3);
     const drawId = await execute(db, owner);
-    const w = await db.query<{ n: number }>("select count(distinct participant_id)::int n from lucky_draw_winners where draw_id = $1", [
+    const w = await db.query<{ n: number }>("select count(distinct participant_id)::int n from lucky_draw_winners where draw_id = $1 and is_active", [
       drawId,
     ]);
     expect(w.rows[0]!.n).toBe(3);
@@ -385,12 +392,13 @@ describe("lucky draw", () => {
     expect((await verify(db, late.normalized_mobile)).status).toBe("closed");
   });
 
-  it("publishes only safe fields, tracks gift collection / not_present status, and supports an audited void + redraw", async () => {
+  it("publishes only safe fields, tracks attendance & gift statuses, and supports an audited void + redraw", async () => {
     const { db, owner, admin } = await setup(5);
     const pending = await asRole(db, "anon", null, (tx) => tx.query<{ r: { status: string } }>("select get_public_winners() r"));
     expect(pending.rows[0]!.r.status).toBe("pending");
 
     const drawId = await execute(db, owner);
+    await setAppSettings(db, { winners_public: true });
     const pub = await asRole(db, "anon", null, (tx) =>
       tx.query<{ r: { status: string; winners: Array<Record<string, unknown>> } }>("select get_public_winners() r"),
     );
@@ -398,17 +406,21 @@ describe("lucky draw", () => {
     expect(pub.rows[0]!.r.winners).toHaveLength(3);
     expect(Object.keys(pub.rows[0]!.r.winners[0]!).sort()).toEqual(["display_name", "position", "side"]);
 
-    const winnersRows = await db.query<{ id: string }>("select id from lucky_draw_winners where draw_id = $1 order by winner_position", [drawId]);
+    const winnersRows = await db.query<{ id: string }>("select id from lucky_draw_winners where draw_id = $1 and is_active order by winner_position", [drawId]);
+    await rpcAs(db, admin, "select admin_update_winner($1, 'present_at_venue', null, 'Arrived') as r", [winnersRows.rows[0]!.id]);
     await rpcAs(db, admin, "select admin_update_winner($1, 'delivered', null, 'Handed at stage') as r", [winnersRows.rows[0]!.id]);
     await rpcAs(db, admin, "select admin_update_winner($1, 'not_present', null, 'Not at venue') as r", [winnersRows.rows[1]!.id]);
+    await rpcAs(db, admin, "select admin_update_winner($1, 'pending_attendance', null, 'Checking gate') as r", [winnersRows.rows[2]!.id]);
+
     const gs = await db.query<{ gift_status: string; status_updated_by: string | null; status_updated_at: string | null }>(
-      "select gift_status, status_updated_by, status_updated_at from lucky_draw_winners where id in ($1, $2) order by winner_position",
-      [winnersRows.rows[0]!.id, winnersRows.rows[1]!.id],
+      "select gift_status, status_updated_by, status_updated_at from lucky_draw_winners where id in ($1, $2, $3) order by winner_position",
+      [winnersRows.rows[0]!.id, winnersRows.rows[1]!.id, winnersRows.rows[2]!.id],
     );
     expect(gs.rows[0]!.gift_status).toBe("delivered");
     expect(gs.rows[0]!.status_updated_by).toBe(admin);
     expect(gs.rows[0]!.status_updated_at).not.toBeNull();
     expect(gs.rows[1]!.gift_status).toBe("not_present");
+    expect(gs.rows[2]!.gift_status).toBe("pending_attendance");
 
     expect(await errorOf(rpcAs(db, admin, "select admin_void_draw($1, 'Mistake in pool') as r", [drawId]))).toMatch(
       /owner_required/,
@@ -565,5 +577,134 @@ describe("soft delete participants", () => {
     // Same mobile/email can re-register cleanly after soft deletion while active stays unique
     await setAppSettings(db, { registration_open: true });
     expect((await register(db, { ...pDelete, request_id: crypto.randomUUID() })).status).toBe("created");
+  });
+});
+
+describe("scheduled lucky draw & winner replacement", () => {
+  it("runs the full Dec 12 -> Dec 13 1:00 AM -> Dec 13 10:00 AM IST schedule idempotently and supports audited winner replacement", async () => {
+    const db = await freshDb();
+    const admin = await createAdmin(db, "admin");
+    const participantIds: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const r = await register(db, participantArgs());
+      participantIds.push(r.participant_id!);
+    }
+    const deletedP = await register(db, participantArgs());
+    await rpcAs(db, admin, "select admin_soft_delete_participant($1, 'Removed guest') as r", [deletedP.participant_id]);
+
+    // Before Dec 12 00:00 IST -> everything remains pending and registration stays open
+    const tickBefore = await db.query<{ r: Record<string, string> }>(
+      "select run_scheduled_lucky_draw_jobs('2026-12-11T23:59:00+05:30') r",
+    );
+    expect(tickBefore.rows[0]!.r.close_registration).toBe("pending");
+    expect(tickBefore.rows[0]!.r.auto_draw).toBe("pending");
+    expect(tickBefore.rows[0]!.r.publish_winners).toBe("pending");
+
+    // Operation A: Dec 12 00:00 IST -> closes registration
+    const tickA = await db.query<{ r: Record<string, string> }>(
+      "select run_scheduled_lucky_draw_jobs('2026-12-12T00:00:00+05:30') r",
+    );
+    expect(tickA.rows[0]!.r.close_registration).toBe("completed");
+    expect(tickA.rows[0]!.r.auto_draw).toBe("pending");
+    const appA = await db.query<{ registration_open: boolean; winners_public: boolean }>(
+      "select registration_open, winners_public from app_settings where id",
+    );
+    expect(appA.rows[0]).toEqual({ registration_open: false, winners_public: false });
+
+    // Operation B: Dec 13 01:00 AM IST -> selects 3 winners automatically, stays hidden from public until 10:00 AM
+    const tickB1 = await db.query<{ r: Record<string, string> }>(
+      "select run_scheduled_lucky_draw_jobs('2026-12-13T01:00:00+05:30') r",
+    );
+    const tickB2 = await db.query<{ r: Record<string, string> }>(
+      "select run_scheduled_lucky_draw_jobs('2026-12-13T01:05:00+05:30') r",
+    );
+    expect(tickB1.rows[0]!.r.auto_draw).toBe("completed");
+    expect(tickB2.rows[0]!.r.auto_draw).toBe("completed");
+
+    const draws = await db.query<{ id: string; execution_source: string; executed_by: string | null }>(
+      "select id, execution_source, executed_by from lucky_draws where status = 'completed'",
+    );
+    expect(draws.rows).toHaveLength(1);
+    expect(draws.rows[0]!.execution_source).toBe("scheduled");
+    expect(draws.rows[0]!.executed_by).toBeNull();
+
+    const drawId = draws.rows[0]!.id;
+    const beforeTen = await asRole(db, "anon", null, (tx) => tx.query<{ r: { status: string } }>("select get_public_winners() r"));
+    expect(beforeTen.rows[0]!.r.status).toBe("pending");
+
+    // Pick a non-winner candidate & test replacement before AND after 10:00 AM
+    const activeWinners1 = await db.query<{ participant_id: string; winner_position: number }>(
+      "select participant_id, winner_position from lucky_draw_winners where draw_id = $1 and is_active order by winner_position",
+      [drawId],
+    );
+    expect(activeWinners1.rows).toHaveLength(3);
+    const activeSet1 = new Set(activeWinners1.rows.map((w) => w.participant_id));
+    expect(activeSet1.has(deletedP.participant_id!)).toBe(false);
+    const candidates = participantIds.filter((id) => !activeSet1.has(id));
+    expect(candidates.length).toBeGreaterThanOrEqual(2);
+
+    // Non-admin cannot replace winners
+    expect(
+      await errorOf(
+        rpcAs(db, crypto.randomUUID(), "select admin_replace_winner($1, 2, $2, 'Test') as r", [drawId, candidates[0]]),
+      ),
+    ).toMatch(/forbidden/);
+    // Deleted participant cannot become winner
+    expect(
+      await errorOf(rpcAs(db, admin, "select admin_replace_winner($1, 2, $2, 'Test') as r", [drawId, deletedP.participant_id])),
+    ).toMatch(/not_eligible/);
+    // Already-selected winner cannot be selected twice
+    expect(
+      await errorOf(
+        rpcAs(db, admin, "select admin_replace_winner($1, 2, $2, 'Test') as r", [drawId, activeWinners1.rows[0]!.participant_id]),
+      ),
+    ).toMatch(/winner_already_selected/);
+
+    // Valid replacement before 10:00 AM (replaces Winner 2)
+    await rpcAs(db, admin, "select admin_replace_winner($1, 2, $2, 'Winner 2 unavailable') as r", [drawId, candidates[0]]);
+
+    // Operation C: Dec 13 10:00 AM IST -> automatically publishes current 3 active winners
+    const tickC = await db.query<{ r: Record<string, string> }>(
+      "select run_scheduled_lucky_draw_jobs('2026-12-13T10:00:00+05:30') r",
+    );
+    expect(tickC.rows[0]!.r.publish_winners).toBe("completed");
+    const pub1 = await asRole(db, "anon", null, (tx) =>
+      tx.query<{ r: { status: string; winners: Array<{ position: number; display_name: string }> } }>("select get_public_winners() r"),
+    );
+    expect(pub1.rows[0]!.r.status).toBe("announced");
+    expect(pub1.rows[0]!.r.winners).toHaveLength(3);
+
+    // Late replacement AFTER 10:00 AM publication immediately updates active public winners & preserves full audit history
+    await rpcAs(db, admin, "select admin_replace_winner($1, 3, $2, 'Winner 3 left venue early') as r", [drawId, candidates[1]]);
+    const pub2 = await asRole(db, "anon", null, (tx) =>
+      tx.query<{ r: { status: string; winners: Array<{ position: number; display_name: string }> } }>("select get_public_winners() r"),
+    );
+    expect(pub2.rows[0]!.r.winners).toHaveLength(3);
+    expect(pub2.rows[0]!.r.winners[2]!.display_name).not.toBe(pub1.rows[0]!.r.winners[2]!.display_name);
+
+    const activeCount = await db.query<{ n: number }>("select count(*)::int n from lucky_draw_winners where draw_id = $1 and is_active", [drawId]);
+    const totalHistoryCount = await db.query<{ n: number }>("select count(*)::int n from lucky_draw_winners where draw_id = $1", [drawId]);
+    const replacementCount = await db.query<{ n: number }>("select count(*)::int n from lucky_draw_replacements where draw_id = $1", [drawId]);
+    expect(activeCount.rows[0]!.n).toBe(3);
+    expect(totalHistoryCount.rows[0]!.n).toBe(5);
+    expect(replacementCount.rows[0]!.n).toBe(2);
+  });
+
+  it("marks scheduled auto_draw as failed without fabricating winners when fewer than 3 eligible participants exist", async () => {
+    const db = await freshDb();
+    for (let i = 0; i < 2; i += 1) {
+      await register(db, participantArgs());
+    }
+    const tickFail = await db.query<{ r: Record<string, string> }>(
+      "select run_scheduled_lucky_draw_jobs('2026-12-13T01:00:00+05:30') r",
+    );
+    expect(tickFail.rows[0]!.r.auto_draw).toBe("failed");
+    const draws = await db.query<{ n: number }>("select count(*)::int n from lucky_draws");
+    expect(draws.rows[0]!.n).toBe(0);
+    const job = await db.query<{ status: string; error_message: string }>(
+      "select status, error_message from lucky_draw_schedule_runs where job_key = 'auto_draw'",
+    );
+    expect(job.rows[0]!.status).toBe("failed");
+    expect(job.rows[0]!.error_message).toContain("At least 3 eligible");
   });
 });
